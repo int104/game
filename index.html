@@ -1,0 +1,1686 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+<title>新年大忙人</title>
+<style>
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{height:100%;margin:0;padding:0;overflow:hidden}
+body{
+  font-family:"Noto Sans TC","PingFang TC","Microsoft JhengHei",system-ui,sans-serif;
+  background-image:radial-gradient(circle at 22px 22px,rgba(220,38,38,.09) 2.5px,transparent 3.5px),linear-gradient(180deg,#fff3d6 0%,#ffe0bd 48%,#ffd6d6 100%);
+  background-size:44px 44px,100% 100%;
+  color:#5b2314;
+  user-select:none;-webkit-user-select:none;-webkit-touch-callout:none;
+  touch-action:manipulation;overscroll-behavior:none;
+}
+button{font-family:inherit;cursor:pointer;border:none;background:none;color:inherit}
+.screen{display:none;height:100dvh;flex-direction:column}
+.screen.active{display:flex}
+
+/* ---------- 首頁 / 地圖 ---------- */
+#home{overflow-y:auto;padding:18px 16px calc(20px + max(env(safe-area-inset-bottom,0px),var(--bottom-padding,0px)))}
+.home-title{text-align:center;color:#9d0208;margin:6px 0 2px;font-size:30px;font-weight:900;letter-spacing:1px}
+.home-sub{text-align:center;color:#96604a;font-size:14px;margin-bottom:14px}
+.home-actions{display:flex;gap:10px;max-width:520px;margin:0 auto 16px;width:100%}
+.btn-primary{flex:1;background:linear-gradient(135deg,#c1121f,#e85d04);color:#fff;font-size:17px;font-weight:800;
+  padding:13px 10px;border-radius:16px;box-shadow:0 4px 14px rgba(193,18,31,.35)}
+.btn-ghost{background:#fff;color:#b91c1c;font-size:16px;font-weight:800;padding:13px 16px;border-radius:16px;
+  box-shadow:0 2px 8px rgba(91,35,20,.12)}
+.chapter{max-width:520px;margin:0 auto 14px;width:100%}
+.chapter h2{font-size:16px;margin:10px 2px 8px;color:#7a2e1d}
+.level-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:10px}
+.level-card{background:#fff;border:1px solid rgba(193,18,31,.14);border-radius:16px;padding:10px 8px;text-align:left;box-shadow:0 2px 8px rgba(91,35,20,.10);
+  display:flex;flex-direction:column;gap:2px;min-height:96px}
+.level-card .lv{font-size:12px;color:#c05621;font-weight:700}
+.level-card .nm{font-size:15px;font-weight:800;line-height:1.25}
+.level-card .stars{color:#ffb703;font-size:13px;letter-spacing:2px;min-height:16px}
+.level-card .rec{font-size:11px;color:#96604a;line-height:1.35}
+.level-card.locked{opacity:.45;filter:grayscale(.6)}
+.level-card.next{outline:3px solid #e85d04}
+
+/* ---------- 遊戲畫面（一屏塞滿、不重疊） ---------- */
+#game{padding:8px 10px calc(8px + max(env(safe-area-inset-bottom,0px),var(--bottom-padding,0px)));gap:6px;max-width:560px;margin:0 auto;width:100%}
+.g-head{display:flex;align-items:center;gap:8px;flex:0 0 auto}
+.icon-btn{width:40px;height:40px;border-radius:50%;background:#fff;font-size:18px;flex:0 0 auto;
+  box-shadow:0 2px 6px rgba(91,35,20,.15);display:flex;align-items:center;justify-content:center}
+.g-title{flex:1;font-size:19px;font-weight:900;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.g-hud{display:flex;align-items:center;gap:8px;flex:0 0 auto;font-size:14px}
+.progress-wrap{flex:1;height:10px;background:rgba(255,255,255,.7);border-radius:6px;overflow:hidden}
+.progress-bar{height:100%;width:0;background:linear-gradient(90deg,#f59e0b,#dc2626);border-radius:6px;transition:width .25s}
+.hud-chip{background:#fff;border-radius:999px;padding:3px 10px;font-weight:800;box-shadow:0 1px 4px rgba(91,35,20,.12);white-space:nowrap}
+#hearts{font-size:15px;letter-spacing:1px;white-space:nowrap}
+#score{font-weight:900;font-size:16px;white-space:nowrap}
+#combo{color:#b91c1c;font-weight:800;font-size:13px;white-space:nowrap}
+
+/* 突發事件橫幅：固定保留高度，不推擠其他元素 */
+#event-slot{flex:0 0 46px;display:none}
+#event-slot.show{display:block}
+#event-banner{width:100%;height:46px;border-radius:14px;display:flex;align-items:center;gap:8px;padding:0 12px;
+  background:linear-gradient(135deg,#e63946,#c1121f);color:#fff;text-align:left;box-shadow:0 3px 10px rgba(193,18,31,.4)}
+#event-banner .ev-icon{font-size:22px}
+#event-banner .ev-text{flex:1;line-height:1.2;min-width:0}
+#event-banner .ev-title{font-weight:900;font-size:15px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#event-banner .ev-sub{font-size:12px;opacity:.92;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#event-count{background:#fff;color:#c1121f;font-weight:900;border-radius:999px;padding:3px 10px;font-size:14px;flex:0 0 auto}
+#event-empty{height:46px;border:2px dashed rgba(193,18,31,.25);border-radius:14px;display:flex;align-items:center;
+  justify-content:center;color:rgba(140,90,70,.55);font-size:12px}
+
+#mascot{flex:0 1 auto;text-align:center;line-height:1;min-height:0}
+#mascot-face{font-size:clamp(30px,7.5dvh,54px);display:inline-block;transition:transform .2s}
+#mascot-face.pop{transform:scale(1.25) rotate(-4deg)}
+#mascot-label{font-size:12px;color:#96604a;font-weight:700}
+
+/* 需求卡：兩欄格、金色跨整列，高度由 flex 分配，絕不溢出 */
+#needs{flex:1 1 auto;min-height:0;display:grid;grid-template-columns:1fr 1fr;gap:8px;align-content:start}
+.need{background:#fff;border:1px solid rgba(193,18,31,.12);border-radius:16px;padding:8px 10px;box-shadow:0 2px 8px rgba(91,35,20,.12);
+  display:flex;flex-direction:column;gap:4px;min-width:0;overflow:hidden}
+.need.golden{grid-column:1 / -1;background:linear-gradient(135deg,#ffe066,#ffc93c);outline:2px solid #e09f00}
+.need.urgent{outline:3px solid #e63946;animation:pulse .5s infinite alternate}
+@keyframes pulse{from{transform:scale(1)}to{transform:scale(1.02)}}
+.need-top{display:flex;align-items:center;gap:6px;min-width:0}
+.need-icon{width:27px;height:27px;flex:0 0 auto;line-height:0}
+.need-icon svg,.step-chip svg,.step-btn .si svg{width:100%;height:100%;display:block}
+.step-chip svg{width:20px;height:20px;flex:0 0 auto}
+.need-name{font-weight:900;font-size:16px;flex:1;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.need-prog{background:#c1121f;color:#fff;font-weight:800;font-size:12px;border-radius:999px;padding:2px 8px;flex:0 0 auto}
+.golden .need-prog{background:#9a6b00}
+.need-sub{font-size:12px;color:#96604a;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.golden .need-sub{color:#7a5a00}
+/* 配方列可換行：窄卡放不下兩個標籤時第二個換到下一行，絕不被卡片切掉 */
+.recipe{display:flex;align-items:center;column-gap:4px;row-gap:3px;flex-wrap:wrap;min-width:0}
+.recipe-item{display:inline-flex;align-items:center;gap:4px;max-width:100%}
+.step-chip{display:inline-flex;align-items:center;gap:3px;background:rgba(255,255,255,.75);border-radius:999px;
+  padding:2px 6px;font-size:12px;font-weight:700;white-space:nowrap;max-width:100%}
+.step-chip.current{background:#c1121f;color:#fff}
+.golden .step-chip.current{background:#9a6b00;color:#fff}
+.step-chip.done{background:#38b000;color:#fff;text-decoration:line-through}
+.recipe .arrow{color:#c05621;font-weight:900;font-size:12px;flex:0 0 auto}
+.patience{height:7px;background:rgba(91,35,20,.12);border-radius:5px;overflow:hidden}
+.patience-bar{height:100%;background:linear-gradient(90deg,#38b000,#80ed99);border-radius:5px}
+.patience-bar.low{background:linear-gradient(90deg,#e63946,#ff8a5c)}
+.golden-tag{font-size:11px;font-weight:900;color:#9a6b00}
+
+/* 提示 + 救援同一列 */
+#mid-row{flex:0 0 auto;display:flex;align-items:center;gap:8px;min-height:38px}
+#toast{flex:1;font-size:13px;font-weight:700;color:#7a2e1d;line-height:1.25;min-width:0}
+#rescue{display:none;background:linear-gradient(135deg,#e85d04,#c1121f);color:#fff;font-weight:900;font-size:14px;
+  border-radius:999px;padding:9px 14px;box-shadow:0 3px 10px rgba(193,18,31,.4);white-space:nowrap;flex:0 0 auto}
+#rescue.show{display:block}
+#rescue:disabled{background:#b8c4c0;box-shadow:none;color:#fff}
+#rescue.frozen{background:linear-gradient(135deg,#4361ee,#3a0ca3)}
+
+/* 步驟按鈕格 */
+#steps{flex:0 0 auto;display:grid;gap:8px}
+#steps.cols4{grid-template-columns:repeat(4,1fr)}
+#steps.cols5{grid-template-columns:repeat(5,1fr)}
+.step-btn{background:#fff;border:1px solid rgba(193,18,31,.12);border-radius:16px;padding:8px 2px 7px;display:flex;flex-direction:column;align-items:center;gap:2px;
+  box-shadow:0 2px 7px rgba(91,35,20,.13);position:relative;min-width:0}
+.step-btn .si{width:clamp(34px,5dvh,40px);height:clamp(34px,5dvh,40px);line-height:0}
+.step-btn .sl{font-size:15px;font-weight:800;white-space:nowrap;line-height:1.2}
+.step-btn:active{transform:scale(.94)}
+.step-btn.hint{outline:3px solid #ffb703;animation:pulse .45s infinite alternate}
+.step-btn .hint-tag{position:absolute;top:-9px;left:50%;transform:translateX(-50%);background:#ffb703;color:#5c4300;
+  font-size:11px;font-weight:900;border-radius:999px;padding:1px 8px;white-space:nowrap;z-index:2}
+.step-btn.shake{animation:shake .35s}
+@keyframes shake{0%,100%{transform:translateX(0)}25%{transform:translateX(-5px)}75%{transform:translateX(5px)}}
+#steps.shuffling .step-btn{animation:flip .4s}
+@keyframes flip{0%{transform:rotateX(0)}50%{transform:rotateX(88deg) scale(.92)}100%{transform:rotateX(0)}}
+#steps-label{flex:0 0 auto;font-size:12px;color:#96604a;font-weight:700}
+
+/* 最擠狀態（金色卡或 4 張需求卡）：配方換行變高，靠縮主圖/隱藏副標/縮按鈕抵銷，不重疊 */
+#game.crowded{gap:4px}
+#game.crowded #mascot-face{font-size:22px}
+#game.crowded #steps{gap:6px}
+#game.crowded #mascot-label{display:none}
+#game.crowded .need{padding:6px 8px;gap:3px}
+#game.crowded .need-name{font-size:14px}
+#game.crowded .need-icon{width:23px;height:23px}
+#game.crowded .step-chip svg{width:18px;height:18px}
+#game.crowded .need-sub{display:none}
+#game.crowded .step-btn{padding:6px 2px 5px;border-radius:13px}
+#game.crowded .step-btn .si{width:clamp(29px,4dvh,32px);height:clamp(29px,4dvh,32px)}
+#game.crowded .step-btn .sl{font-size:13px}
+
+/* 矮螢幕再壓縮，保證一屏 */
+@media (max-height:760px){
+  #mascot-face{font-size:32px}
+  #mascot-label{display:none}
+  .need{padding:6px 8px;gap:3px}
+  .need-name{font-size:14px}
+  .need-sub{display:none}
+  .step-chip{font-size:12px;padding:2px 6px}
+  .step-btn .si{width:clamp(30px,4.4dvh,35px);height:clamp(30px,4.4dvh,35px)}
+  .need-icon{width:24px;height:24px}
+  .step-btn .sl{font-size:14px}
+  .step-btn{padding:6px 2px 5px;border-radius:13px}
+  #event-slot{flex-basis:42px}
+  #event-banner,#event-empty{height:42px}
+  .g-title{font-size:17px}
+  .icon-btn{width:36px;height:36px}
+}
+
+/* ---------- 彈窗 ---------- */
+.overlay{display:none;position:fixed;inset:0;background:rgba(80,20,10,.55);z-index:50;
+  align-items:center;justify-content:center;padding:20px}
+.overlay.show{display:flex}
+.modal{background:#fff7e6;border-radius:22px;padding:22px 20px;max-width:420px;width:100%;max-height:88dvh;overflow-y:auto;
+  box-shadow:0 12px 40px rgba(0,0,0,.3);text-align:center}
+.modal h2{margin:0 0 10px;font-size:23px}
+.modal p{line-height:1.6;font-size:15px;text-align:left}
+.modal .big-stars{font-size:38px;color:#ffb703;letter-spacing:6px;margin:6px 0}
+.modal .stat-line{font-size:16px;line-height:1.7}
+.new-record{display:inline-block;background:#e63946;color:#fff;font-weight:900;border-radius:999px;padding:3px 14px;margin:6px 0}
+.modal-actions{display:flex;flex-direction:column;gap:10px;margin-top:16px}
+.closing{font-style:italic;color:#7a2e1d;text-align:center!important}
+</style>
+</head>
+<body>
+
+<!-- 首頁 -->
+<div id="home" class="screen active">
+  <div class="home-title">🏮 新年大忙人 🏮</div>
+  <div class="home-sub">從採買年貨忙到元宵燈會，今年也要熱熱鬧鬧過完！</div>
+  <div class="home-actions">
+    <button class="btn-primary" id="btn-continue">繼續遊戲</button>
+    <button class="btn-ghost" id="btn-help">玩法說明</button>
+  </div>
+  <div id="map"></div>
+</div>
+
+<!-- 遊戲 -->
+<div id="game" class="screen">
+  <div class="g-head">
+    <button class="icon-btn" id="btn-home" aria-label="回地圖">🏠</button>
+    <div class="g-title" id="g-title">第 1 關</div>
+    <button class="icon-btn" id="btn-sound" aria-label="音效">🔊</button>
+    <button class="icon-btn" id="btn-pause" aria-label="暫停">⏸️</button>
+  </div>
+  <div class="g-hud">
+    <div class="progress-wrap"><div class="progress-bar" id="progress-bar"></div></div>
+    <span id="progress-text">0/10</span>
+    <span class="hud-chip">⏱️ <span id="timer">0:00.0</span></span>
+  </div>
+  <div class="g-hud">
+    <span id="hearts">🧧🧧🧧🧧🧧</span>
+    <span id="combo"></span>
+    <span style="flex:1"></span>
+    <span id="score">0 分</span>
+  </div>
+  <div id="event-slot"></div>
+  <div id="mascot"><span id="mascot-face">🧧</span><div id="mascot-label"></div></div>
+  <div id="needs"></div>
+  <div id="mid-row">
+    <div id="toast">照配方順序點步驟喔！</div>
+    <button id="rescue">🤝 家人幫忙</button>
+  </div>
+  <div id="steps-label">照配方順序點步驟（位置會打亂！）</div>
+  <div id="steps" class="cols4"></div>
+</div>
+
+<!-- 玩法說明 -->
+<div class="overlay" id="help-overlay">
+  <div class="modal">
+    <h2>玩法說明</h2>
+    <p>🧩 每個需求都要<b>照順序完成兩個步驟</b>，例如「拿春聯 → 貼春聯」。點下方按鈕會自動處理最緊急的需求，可以交錯做。</p>
+    <p>⏳ 需求卡下方是耐心條，耗盡會少一個紅包（共 5 個）。順序點錯只會中斷連擊，不扣紅包。</p>
+    <p>🔀 下方按鈕位置會<b>打亂</b>，每完成一個需求就重新洗牌，眼明手快！</p>
+    <p>⏱️ 每關計時，最快過關時間會存成最佳紀錄。第 1 關一次一個需求，第 2 關起偶爾同時兩個，之後越來越忙。</p>
+    <p>✨ 第 13 關起有<b>金色三步驟需求</b>（雙倍高分）、<b>突發事件</b>（限時點掉 +80 分）和<b>家人幫忙</b>（凍結耐心條 4 秒）。</p>
+    <div class="modal-actions"><button class="btn-primary" id="btn-help-close">知道了，開始闖關！</button></div>
+  </div>
+</div>
+
+<!-- 暫停 -->
+<div class="overlay" id="pause-overlay">
+  <div class="modal">
+    <h2>⏸️ 暫停中</h2>
+    <p class="closing">坐下來喝口熱茶，休息一下再忙。</p>
+    <div class="modal-actions">
+      <button class="btn-primary" id="btn-resume">繼續遊戲</button>
+      <button class="btn-ghost" id="btn-restart">重玩本關</button>
+      <button class="btn-ghost" id="btn-quit">回關卡地圖</button>
+    </div>
+  </div>
+</div>
+
+<!-- 結算 -->
+<div class="overlay" id="result-overlay">
+  <div class="modal">
+    <h2 id="result-title">過關！</h2>
+    <div class="big-stars" id="result-stars"></div>
+    <div id="result-record"></div>
+    <div class="stat-line" id="result-stats"></div>
+    <p class="closing" id="result-closing"></p>
+    <div class="modal-actions">
+      <button class="btn-primary" id="btn-next">下一關</button>
+      <button class="btn-ghost" id="btn-replay">再玩一次</button>
+      <button class="btn-ghost" id="btn-result-map">回關卡地圖</button>
+    </div>
+  </div>
+</div>
+
+<script>
+"use strict";
+/* ================= 資料 ================= */
+const STEPS = {
+  pickCake:["挑年糕","🍰"],
+  buyCake:["買年糕","🛍️"],
+  pickOrange:["挑橘子","🍊"],
+  buyOrange:["買橘子","🧺"],
+  pickSeeds:["挑瓜子","🌻"],
+  buySeeds:["買瓜子","🛒"],
+  pickCouplet:["挑春聯","📜"],
+  buyCouplet:["買春聯","🛍️"],
+  pickMulletRoe:["挑烏魚子","🐟"],
+  buyMulletRoe:["買烏魚子","🛍️"],
+  tasteJerky:["試吃肉乾","🥓"],
+  buyJerky:["買肉乾","🧺"],
+  pickCandy:["挑糖果","🍬"],
+  buyCandy:["買糖果","🍭"],
+  pickGift:["挑禮盒","🎁"],
+  buyGift:["買禮盒","🎀"],
+  guardWallet:["護著錢包","👛"],
+  escapeCrowd:["擠出人潮","👥"],
+  weighPeanuts:["秤花生","⚖️"],
+  buyPeanuts:["買花生","🥜"],
+  sweep:["掃地","🧹"],
+  mop:["拖地","🪣"],
+  wipeGlass:["擦玻璃","🪟"],
+  wipeFrame:["擦窗框","🧽"],
+  sortOld:["整理舊物","📦"],
+  recycle:["丟回收","♻️"],
+  sprayCleaner:["噴清潔劑","🧴"],
+  scrubStove:["刷瓦斯爐","🔥"],
+  scrubBath:["刷馬桶","🚽"],
+  wipeSink:["洗手台","🫧"],
+  cleanFridge:["清冰箱","🧊"],
+  tossExpired:["丟過期品","🗑️"],
+  takeCouplet:["拿春聯","📜"],
+  pasteCouplet:["貼春聯","🧧"],
+  takeWindowArt:["拿窗花","✂️"],
+  pasteWindowArt:["貼窗花","🌸"],
+  takeLantern:["拿燈籠","🧺"],
+  hangLantern:["掛燈籠","🏮"],
+  takeDoorGod:["拿門神","🖼️"],
+  pasteDoorGod:["貼門神","🚪"],
+  takeFu:["拿福字","🔴"],
+  pasteFu:["倒貼福字","🔶"],
+  moveKumquat:["搬金桔","🍊"],
+  placeKumquat:["擺金桔","🪴"],
+  soakMushroom:["泡香菇","🍄"],
+  cutBamboo:["切筍子","🎍"],
+  grillRoe:["烤烏魚子","🔥"],
+  cutRoe:["切烏魚子","🔪"],
+  washGreens:["洗長年菜","🥬"],
+  cutGreens:["切長年菜","✂️"],
+  blanchChicken:["汆燙雞肉","🍗"],
+  stewSoup:["燉雞湯","🍲"],
+  shredRadish:["刨蘿蔔","🥕"],
+  steamRadishCake:["蒸蘿蔔糕","🍮"],
+  mixMarinade:["調滷汁","🥣"],
+  braiseTofu:["滷豆干","🍢"],
+  kneadDough:["和麵團","🍞"],
+  rollSkin:["擀皮","🫓"],
+  chopCabbage:["切高麗菜","🥬"],
+  mixFilling:["拌肉餡","🥩"],
+  wrapDumpling:["包餃子","🥟"],
+  boilWater:["燒熱水","🫖"],
+  cookDumpling:["下餃子","🫕"],
+  chopGarlic:["切蒜頭","🧄"],
+  mixSauce:["調沾醬","🧂"],
+  scoopDumpling:["撈餃子","🥄"],
+  plateFood:["擺盤","🍽️"],
+  orderDish:["訂年菜","📞"],
+  pickupDish:["取年菜","🍱"],
+  orderBuddha:["訂佛跳牆","📱"],
+  pickupBuddha:["取佛跳牆","🍲"],
+  orderDuck:["訂烤鴨","🦆"],
+  pickupDuck:["取烤鴨","🍗"],
+  takeNumber:["拿號碼牌","🎟️"],
+  queuePickup:["排隊取餐","🧍"],
+  takeCoolerBag:["拿保溫袋","👜"],
+  packDish:["裝年菜","🛍️"],
+  checkOrder:["對訂單","🧾"],
+  countDish:["清點年菜","🔍"],
+  cookBuddha:["煮佛跳牆","🍲"],
+  serveTable:["上桌","🛎️"],
+  stirGreens:["炒長年菜","🍳"],
+  heatSoup:["熱雞湯","♨️"],
+  ladleSoup:["盛雞湯","🥣"],
+  steamFish:["蒸全魚","🐟"],
+  takeEnvelopeBag:["拿紅包袋","🧧"],
+  stuffEnvelope:["裝紅包","💴"],
+  giveEnvelope:["發紅包","👐"],
+  lineUp:["排好隊伍","🧍"],
+  sayBlessing:["說吉祥話","🙏"],
+  writeEnvelope:["寫紅包袋","✍️"],
+  honorElders:["孝敬長輩","🙇"],
+  queueBank:["排銀行","🏦"],
+  exchangeNewBills:["換新鈔","💸"],
+  countEnvelope:["數紅包","🔢"],
+  refillEnvelopeBag:["補紅包袋","🛍️"],
+  receiveEnvelope:["領紅包","🧧"],
+  brewTea:["泡熱茶","🫖"],
+  serveSnack:["端茶點","🍪"],
+  turnOnTV:["開電視","📺"],
+  watchShow:["看節目","🎤"],
+  takeFirecracker:["拿鞭炮","🧨"],
+  setFirecracker:["放鞭炮","💥"],
+  goRooftop:["上頂樓","🏠"],
+  watchFireworks:["看煙火","🎆"],
+  watchClock:["看時鐘","🕛"],
+  countdown:["倒數跨年","🎉"],
+  brewCoffee:["泡咖啡","☕"],
+  drinkCoffee:["喝咖啡","😋"],
+  packGift:["裝禮盒","🎁"],
+  carryGift:["帶禮盒","🛍️"],
+  sayCongrats:["說恭喜","🎉"],
+  practiceBlessing:["練吉祥話","🗣️"],
+  takeNewClothes:["拿新衣","👚"],
+  wearNewClothes:["穿新衣","👗"],
+  packOrange:["裝橘子","🧺"],
+  takeIncense:["拿香","🕯️"],
+  pray:["拜拜祈福","⛩️"],
+  getInCar:["上車","🚗"],
+  nextHouse:["趕下一家","🏠"],
+  checkNav:["看導航","🗺️"],
+  detour:["繞小路","🛣️"],
+  serveTea:["敬茶","🍵"],
+  findParking:["找車位","🅿️"],
+  parkCar:["停好車","🚙"],
+  buySouvenir:["買伴手禮","🛍️"],
+  giveSouvenir:["送伴手禮","💝"],
+  washVeg:["洗菜","🥬"],
+  helpCook:["幫忙下廚","🍳"],
+  takeToy:["拿玩具","🧸"],
+  playKids:["陪小孩玩","🎈"],
+  throwBlocks:["擲筊","🌛"],
+  drawFortune:["抽籤","🎋"],
+  explainFortune:["解籤詩","📜"],
+  fillForm:["填資料","✍️"],
+  lightLamp:["點光明燈","🏮"],
+  queueSnack:["排小吃","🧍"],
+  eatSnack:["吃小吃","🌭"],
+  washFruit:["洗水果","🍎"],
+  cutFruit:["切水果","🔪"],
+  pourSeeds:["倒瓜子","🌻"],
+  serveSnacks:["端零食","🍪"],
+  clearTable:["收茶几","🛋️"],
+  arrangeChairs:["擺椅子","🪑"],
+  unpack:["收行李","🧳"],
+  setAlarm:["調鬧鐘","⏰"],
+  wipeDesk:["擦桌子","🧽"],
+  turnOnComputer:["開電腦","💻"],
+  pickTangyuan:["挑湯圓","⚪"],
+  buyTangyuan:["買湯圓","🧺"],
+  pickLantern:["挑燈籠","🏮"],
+  buyLantern:["買燈籠","🛍️"],
+  thinkRiddle:["想燈謎","🤔"],
+  writeRiddle:["寫燈謎","✍️"],
+  pickOsmanthus:["挑桂花","🌼"],
+  buyOsmanthus:["買桂花","🍯"],
+  cookTangyuan:["煮湯圓","🥣"],
+  eatTangyuan:["吃湯圓","😋"],
+  carryLantern:["提燈籠","🏮"],
+  readRiddle:["看燈謎","👀"],
+  guessRiddle:["猜燈謎","💡"],
+  findMainLantern:["找主燈","🔍"],
+  watchLanterns:["看花燈","🌟"],
+  takePhone:["拿手機","📱"],
+  photoCheckin:["拍照打卡","📸"],
+  claimPrize:["領獎品","🎁"]
+};
+/* ================= 步驟圖示（內嵌 SVG 小插圖） =================
+   每個步驟 = 物品/場景插圖 + 動作小徽章（挑=放大鏡、買=錢幣、拿=上箭頭、貼=圖釘…），
+   166 個步驟圖文相符且互不重複；需求卡配方小圖示與按鈕共用同一套。 */
+const OL = 'stroke="#7c2d12" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"';
+function tx(x,y,t,s,fill,extra){
+  return '<text x="'+x+'" y="'+y+'" font-size="'+s+'" font-weight="900" text-anchor="middle" fill="'+(fill||"#7c2d12")+'" '+(extra||"")+'>'+t+'</text>';
+}
+function orangeAt(x,y,r){
+  return '<g transform="translate('+x+' '+y+')"><circle r="'+r+'" fill="#fb8500" '+OL+'/>'+
+    '<ellipse cx="'+(-r*0.35)+'" cy="'+(-r*0.35)+'" rx="'+(r*0.32)+'" ry="'+(r*0.2)+'" fill="#ffb703" opacity=".85"/>'+
+    '<path d="M0 '+(-r)+' q1 -5 5 -6" fill="none" stroke="#5b3a29" stroke-width="2.4" stroke-linecap="round"/>'+
+    '<path d="M1 '+(-r-3)+' q8 -6 13 -2 q-4 7 -13 2z" fill="#38b000" '+OL+'/></g>';
+}
+function seedAt(x,y,rot,s){
+  return '<g transform="translate('+x+' '+y+') rotate('+rot+') scale('+(s||1)+')">'+
+    '<path d="M0 -11 C5.5 -4 6.5 5 0 11 C-6.5 5 -5.5 -4 0 -11z" fill="#2b211c" '+OL+'/>'+
+    '<path d="M-2.6 -7 C-1 -2 -1 4 -2.6 8 M2.6 -7 C1 -2 1 4 2.6 8" fill="none" stroke="#f5e6d3" stroke-width="1.9" stroke-linecap="round"/></g>';
+}
+function dumplingAt(x,y,s){
+  return '<g transform="translate('+x+' '+y+') scale('+(s||1)+')">'+
+    '<path d="M-15 7 Q-13 -6 0 -9 Q13 -6 15 7 Q0 13 -15 7z" fill="#fff3d6" '+OL+'/>'+
+    '<path d="M-10 -3 q2 4 0 8 M-4 -6 q2 5 0 11 M3 -6 q2 5 0 11 M9 -3 q2 4 0 8" fill="none" stroke="#e0a458" stroke-width="1.8" stroke-linecap="round"/></g>';
+}
+function envelopeAt(x,y,s,rot){
+  return '<g transform="translate('+x+' '+y+') rotate('+(rot||0)+') scale('+(s||1)+')">'+
+    '<rect x="-10" y="-16" width="20" height="32" rx="2.5" fill="#d90429" '+OL+'/>'+
+    '<rect x="-7.5" y="-13.5" width="15" height="27" rx="1.5" fill="none" stroke="#ffb703" stroke-width="1.6"/>'+
+    '<circle cy="-2" r="6.5" fill="#ffb703" '+OL+'/>'+tx(0,2.5,"福",9,"#9d0208")+'</g>';
+}
+function giftAt(x,y,s,c){
+  return '<g transform="translate('+x+' '+y+') scale('+(s||1)+')">'+
+    '<rect x="-14" y="-4" width="28" height="18" rx="2" fill="'+(c||"#e63946")+'" '+OL+'/>'+
+    '<rect x="-16" y="-11" width="32" height="8" rx="2" fill="'+(c||"#e63946")+'" '+OL+'/>'+
+    '<rect x="-3" y="-11" width="6" height="25" fill="#ffb703"/>'+
+    '<path d="M0 -11 q-11 -12 -13 -4 q-1 6 13 4 q14 2 13 -4 q-2 -8 -13 4z" fill="#ffd60a" '+OL+'/></g>';
+}
+function lanternAt(x,y,s,c){
+  return '<g transform="translate('+x+' '+y+') scale('+(s||1)+')">'+
+    '<path d="M0 -20 v5" stroke="#7c2d12" stroke-width="2.4" stroke-linecap="round"/>'+
+    '<rect x="-6" y="-16" width="12" height="4" rx="1.5" fill="#ffb703" '+OL+'/>'+
+    '<ellipse cy="-1" rx="15" ry="12" fill="'+(c||"#e63946")+'" '+OL+'/>'+
+    '<path d="M-9 -11 q-4 10 0 20 M0 -13 v24 M9 -11 q4 10 0 20" fill="none" stroke="#ffb703" stroke-width="1.8"/>'+
+    tx(0,4,"福",11,"#ffe066")+
+    '<rect x="-6" y="10" width="12" height="4" rx="1.5" fill="#ffb703" '+OL+'/>'+
+    '<path d="M0 14 v4 M-3 18 l-1 5 M0 18 v6 M3 18 l1 5" stroke="#e85d04" stroke-width="2" stroke-linecap="round"/></g>';
+}
+function personAt(x,y,s,c,hair){
+  return '<g transform="translate('+x+' '+y+') scale('+(s||1)+')">'+
+    '<circle cy="-9" r="6.5" fill="#ffd9b3" '+OL+'/>'+
+    '<path d="M-6.5 -10 a6.5 6.5 0 0 1 13 0z" fill="'+(hair||"#5b3a29")+'"/>'+
+    '<circle cx="-2.2" cy="-8" r="1" fill="#5b2314"/><circle cx="2.2" cy="-8" r="1" fill="#5b2314"/>'+
+    '<path d="M-2 -4.5 q2 1.8 4 0" fill="none" stroke="#5b2314" stroke-width="1.4" stroke-linecap="round"/>'+
+    '<path d="M-8 14 v-7 a8 8 0 0 1 16 0 v7z" fill="'+c+'" '+OL+'/></g>';
+}
+function speechAt(t,fill){
+  const fs = t.length>1 ? 14 : 20;
+  return '<path d="M10 6 h28 a6 6 0 0 1 6 6 v16 a6 6 0 0 1 -6 6 H24 l-9 9 v-9 h-5 a6 6 0 0 1 -6 -6 V12 a6 6 0 0 1 6 -6z" fill="#ffffff" '+OL+'/>'+
+    tx(24,29,t,fs,fill||"#c1121f");
+}
+function carAt(x,y,s,c){
+  return '<g transform="translate('+x+' '+y+') scale('+(s||1)+')">'+
+    '<path d="M-18 6 l3 -11 a4 4 0 0 1 4 -3 h11 l7 7 h7 a4 4 0 0 1 4 4 v5 a3 3 0 0 1 -3 3 h-2" fill="'+(c||"#e63946")+'" '+OL+'/>'+
+    '<path d="M-12 -6 h10 v7 h-13z M1 -6 l6 7 H1z" fill="#bae6fd" '+OL+'/>'+
+    '<path d="M-18 11 h31" stroke="#7c2d12" stroke-width="2"/>'+
+    '<circle cx="-9" cy="11" r="4.5" fill="#343a40" '+OL+'/><circle cx="-9" cy="11" r="1.8" fill="#ced4da"/>'+
+    '<circle cx="10" cy="11" r="4.5" fill="#343a40" '+OL+'/><circle cx="10" cy="11" r="1.8" fill="#ced4da"/></g>';
+}
+function potAt(x,y,s,c,lid){
+  return '<g transform="translate('+x+' '+y+') scale('+(s||1)+')">'+
+    (lid?'<path d="M-14 -8 a14 8 0 0 1 28 0z" fill="#ced4da" '+OL+'/><circle cy="-15" r="3" fill="#343a40"/>':
+         '<ellipse cy="-8" rx="15" ry="4.5" fill="#ffe8c2" '+OL+'/>')+
+    '<path d="M-16 -8 h32 l-3 18 a5 5 0 0 1 -5 4 H-8 a5 5 0 0 1 -5 -4z" fill="'+(c||"#9d0208")+'" '+OL+'/>'+
+    '<path d="M-16 -3 q-6 1 -5 6 M16 -3 q6 1 5 6" fill="none" stroke="#7c2d12" stroke-width="2.4" stroke-linecap="round"/></g>';
+}
+function bowlAt(x,y,s,inner){
+  return '<g transform="translate('+x+' '+y+') scale('+(s||1)+')">'+(inner||"")+
+    '<path d="M-17 -2 h34 a17 13 0 0 1 -34 0z" fill="#4361ee" '+OL+'/>'+
+    '<path d="M-17 -2 h34" stroke="#ffb703" stroke-width="3"/>'+
+    '<path d="M-7 12 h14" stroke="#7c2d12" stroke-width="2.6" stroke-linecap="round"/></g>';
+}
+function crowdAt(){
+  return personAt(13,26,0.95,"#4361ee")+personAt(35,26,0.95,"#e85d04")+personAt(24,30,1.1,"#c1121f");
+}
+function queueAt(){
+  return personAt(12,30,0.8,"#4361ee")+personAt(24,28,0.95,"#38b000")+personAt(37,26,1.1,"#e85d04")+
+    '<path d="M6 44 h36" stroke="#b08968" stroke-width="2.6" stroke-linecap="round" stroke-dasharray="1 6"/>';
+}
+function envelopeStackAt(){
+  return envelopeAt(17,25,0.95,-10)+envelopeAt(31,25,0.95,10)+envelopeAt(24,23,1,0);
+}
+function roadAt(){
+  return '<path d="M14 44 C14 30 34 26 34 12 L34 4 L44 4 C44 24 24 28 24 44z" fill="#6c757d" '+OL+'/>'+
+    '<path d="M24 42 C24 30 39 26 39 8" fill="none" stroke="#ffd60a" stroke-width="2.4" stroke-dasharray="5 5" stroke-linecap="round"/>';
+}
+function prayAt(){
+  return '<path d="M6 14 L24 5 L42 14 L38 14 L38 20 L10 20 L10 14z" fill="#9d0208" '+OL+'/>'+
+    '<path d="M14 20 v10 M34 20 v10" stroke="#7c2d12" stroke-width="3"/>'+
+    '<path d="M18 42 v-8 M24 42 v-11 M30 42 v-8" stroke="#b08968" stroke-width="2.6" stroke-linecap="round"/>'+
+    '<circle cx="18" cy="32" r="2.2" fill="#e63946"/><circle cx="24" cy="29" r="2.2" fill="#e63946"/><circle cx="30" cy="32" r="2.2" fill="#e63946"/>'+
+    '<path d="M13 42 h22 l-3 5 H16z" fill="#7f4f24" '+OL+'/>'+
+    '<path d="M20 24 q-3 -4 0 -7 M28 24 q3 -4 0 -7" fill="none" stroke="#adb5bd" stroke-width="2" stroke-linecap="round"/>';
+}
+function teaCupAt(x,y,s){
+  return '<g transform="translate('+x+' '+y+') scale('+(s||1)+')">'+
+    '<path d="M-11 -6 h22 l-3 13 a5 5 0 0 1 -5 4 H-3 a5 5 0 0 1 -5 -4z" fill="#ffffff" '+OL+'/>'+
+    '<ellipse cy="-6" rx="11" ry="3" fill="#d4a373" '+OL+'/>'+
+    '<path d="M11 -3 q7 1 5 6 q-2 4 -7 3" fill="none" stroke="#7c2d12" stroke-width="2.2"/>'+
+    '<path d="M-5 -13 q-3 -4 0 -7 M4 -13 q3 -4 0 -7" fill="none" stroke="#adb5bd" stroke-width="2" stroke-linecap="round"/></g>';
+}
+function phoneAt(x,y,s){
+  return '<g transform="translate('+x+' '+y+') scale('+(s||1)+')">'+
+    '<rect x="-9" y="-18" width="18" height="36" rx="4" fill="#343a40" '+OL+'/>'+
+    '<rect x="-6.5" y="-14" width="13" height="26" rx="2" fill="#e0fbfc"/>'+
+    '<circle cy="15" r="1.8" fill="#ced4da"/></g>';
+}
+function greensAt(x,y,s){
+  return '<g transform="translate('+x+' '+y+') scale('+(s||1)+')">'+
+    '<path d="M0 14 C-12 6 -14 -8 -6 -14 C-3 -6 0 -2 0 4 C0 -4 3 -10 8 -15 C15 -6 11 8 0 14z" fill="#38b000" '+OL+'/>'+
+    '<path d="M0 14 V-8 M0 2 q-6 -3 -8 -8 M0 -2 q6 -3 8 -8" fill="none" stroke="#d8f3dc" stroke-width="2" stroke-linecap="round"/>'+
+    '<path d="M-3 14 h6 l-1 6 h-4z" fill="#e9f5db" '+OL+'/></g>';
+}
+function fishAt(x,y,s){
+  return '<g transform="translate('+x+' '+y+') scale('+(s||1)+')">'+
+    '<path d="M-17 0 Q-6 -11 8 -6 L17 -13 L15 0 L17 13 L8 6 Q-6 11 -17 0z" fill="#90caf9" '+OL+'/>'+
+    '<circle cx="-11" cy="-2" r="2" fill="#5b2314"/>'+
+    '<path d="M-5 -7 q4 7 0 14 M3 -6 q4 6 0 12" fill="none" stroke="#4361ee" stroke-width="1.8"/></g>';
+}
+function duckAt(x,y,s){
+  return '<g transform="translate('+x+' '+y+') scale('+(s||1)+')">'+
+    '<ellipse cx="-2" cy="4" rx="15" ry="9" fill="#bc6c25" '+OL+'/>'+
+    '<circle cx="12" cy="-6" r="7" fill="#dda15e" '+OL+'/>'+
+    '<path d="M18 -7 l8 2 l-8 4z" fill="#fb8500" '+OL+'/>'+
+    '<circle cx="14" cy="-8" r="1.6" fill="#5b2314"/>'+
+    '<path d="M-12 0 q8 -6 16 0 q-8 6 -16 0z" fill="#9c6644" '+OL+'/></g>';
+}
+function roeAt(x,y,s){
+  return '<g transform="translate('+x+' '+y+') scale('+(s||1)+')">'+
+    '<path d="M-4 -16 C4 -12 5 8 -2 16 C-9 8 -11 -10 -4 -16z" fill="#e85d04" '+OL+'/>'+
+    '<path d="M8 -15 C15 -10 15 9 8 15 C2 7 1 -9 8 -15z" fill="#f48c06" '+OL+'/>'+
+    '<path d="M-5 -10 q3 10 0 20 M7 -9 q3 9 0 18" fill="none" stroke="#ffd60a" stroke-width="2" stroke-linecap="round"/></g>';
+}
+function jerkyAt(x,y,s){
+  return '<g transform="translate('+x+' '+y+') scale('+(s||1)+')">'+
+    '<rect x="-16" y="-12" width="32" height="11" rx="5" fill="#9d0208" '+OL+' transform="rotate(-7)"/>'+
+    '<rect x="-16" y="0" width="32" height="11" rx="5" fill="#c1121f" '+OL+' transform="rotate(5)"/>'+
+    '<path d="M-10 -8 l4 4 M-2 -9 l4 4 M6 -9 l4 4 M-9 3 l4 4 M0 2 l4 4 M9 3 l4 4" stroke="#ffb703" stroke-width="2" stroke-linecap="round"/></g>';
+}
+function tangyuanAt(x,y,s){
+  return '<g transform="translate('+x+' '+y+') scale('+(s||1)+')">'+
+    '<circle cx="-10" cy="2" r="9" fill="#ffffff" '+OL+'/>'+
+    '<circle cx="10" cy="2" r="9" fill="#ffc8dd" '+OL+'/>'+
+    '<circle cy="-9" r="9" fill="#fff3d6" '+OL+'/>'+
+    '<ellipse cx="-13" cy="-1" rx="3" ry="2" fill="#e9ecef"/><ellipse cx="7" cy="-1" rx="3" ry="2" fill="#ff8fab"/>'+
+    '<ellipse cx="-3" cy="-12" rx="3" ry="2" fill="#ffe5b4"/></g>';
+}
+function souvenirAt(x,y,s){
+  return '<g transform="translate('+x+' '+y+') scale('+(s||1)+')">'+
+    '<rect x="-16" y="-10" width="32" height="24" rx="3" fill="#ffb703" '+OL+'/>'+
+    '<rect x="-16" y="-10" width="32" height="7" fill="#e85d04"/>'+
+    '<circle cy="4" r="7" fill="#fff3d6" '+OL+'/>'+tx(0,8,"鳳",9,"#9d0208")+
+    '<path d="M-8 -10 q8 -9 16 0" fill="none" stroke="#7c2d12" stroke-width="2.4"/></g>';
+}
+
+const ART = {
+  cake:'<ellipse cx="23" cy="39" rx="20" ry="5.5" fill="#e9ecef" '+OL+'/><path d="M6 19 v13 a17 7 0 0 0 34 0 V19z" fill="#a9713f" '+OL+'/><ellipse cx="23" cy="19" rx="17" ry="7.5" fill="#c98a4b" '+OL+'/><path d="M23 19 L10 15 M23 19 L36 15 M23 19 V27" stroke="#8a5527" stroke-width="2.2"/><circle cx="16" cy="17" r="2.4" fill="#d90429" '+OL+'/><circle cx="29" cy="16" r="2.4" fill="#d90429" '+OL+'/><path d="M33 32 l11 3 -2 6 H31z" fill="#e0aa6e" '+OL+'/>',
+  orange:orangeAt(22,26,15),
+  seeds:'<ellipse cx="23" cy="37" rx="19" ry="6.5" fill="#e9ecef" '+OL+'/>'+seedAt(15,27,72,1.02)+seedAt(27,24,98,1.1)+seedAt(35,30,64,0.95)+seedAt(19,33,112,0.95)+seedAt(30,34,82,0.9),
+  couplet:'<rect x="15" y="3" width="18" height="42" rx="2" fill="#d90429" '+OL+'/><rect x="18" y="6" width="12" height="36" fill="none" stroke="#ffb703" stroke-width="1.8"/>'+tx(24,31,"春",19,"#ffe066"),
+  roe:roeAt(24,25,1.02)+'<path d="M18 7 q6 -5 12 0 M24 4 v6" fill="none" stroke="#b08968" stroke-width="2.6" stroke-linecap="round"/>',
+  jerky:jerkyAt(24,24,1),
+  jerkyTaste:jerkyAt(22,24,1)+'<circle cx="39" cy="12" r="6" fill="#ffe0bd"/><circle cx="43" cy="18" r="5" fill="#ffe0bd"/>',
+  candy:'<path d="M13 24 L3 14 q-2 10 0 20z M35 24 L45 14 q2 10 0 20z" fill="#ff8fab" '+OL+'/><circle cx="24" cy="24" r="12" fill="#ff5d8f" '+OL+'/><path d="M17 16 q7 8 14 16 M31 16 q-7 8 -14 16" stroke="#ffc8dd" stroke-width="2.6" fill="none" stroke-linecap="round"/>',
+  gift:giftAt(24,26,1.05),
+  wallet:'<rect x="6" y="14" width="36" height="24" rx="6" fill="#7f4f24" '+OL+'/><path d="M6 20 h36" stroke="#5b3a29" stroke-width="2.4"/><rect x="28" y="24" width="14" height="9" rx="4" fill="#9c6644" '+OL+'/><circle cx="33" cy="28.5" r="2.4" fill="#ffd60a" '+OL+'/><rect x="12" y="7" width="20" height="10" rx="2" fill="#38b000" '+OL+' transform="rotate(-6 22 12)"/>'+tx(22,15,"$",10,"#ffffff"),
+  crowd:crowdAt(),
+  crowdExit:crowdAt()+'<path d="M34 8 h9 M39 3 l5 5 -5 5" fill="none" stroke="#38b000" stroke-width="3.4" stroke-linecap="round" stroke-linejoin="round"/>',
+  peanuts:'<g transform="translate(18 24) rotate(-22)"><path d="M0 -17 C7 -17 9.5 -8 5.5 -1.5 C9.5 5 7 17 0 17 C-7 17 -9.5 5 -5.5 -1.5 C-9.5 -8 -7 -17 0 -17z" fill="#e6ccb2" '+OL+'/><circle cx="-3" cy="-9" r="1.7" fill="#b08968"/><circle cx="3.4" cy="-4" r="1.7" fill="#b08968"/><circle cx="-3.4" cy="4" r="1.7" fill="#b08968"/><circle cx="3" cy="10" r="1.7" fill="#b08968"/></g><g transform="translate(34 27) rotate(30) scale(.82)"><path d="M0 -17 C7 -17 9.5 -8 5.5 -1.5 C9.5 5 7 17 0 17 C-7 17 -9.5 5 -5.5 -1.5 C-9.5 -8 -7 -17 0 -17z" fill="#ddb892" '+OL+'/><circle cx="-3" cy="-7" r="1.7" fill="#9c6644"/><circle cx="3" cy="2" r="1.7" fill="#9c6644"/><circle cx="-2" cy="10" r="1.7" fill="#9c6644"/></g>',
+  peanutScale:'<path d="M24 12 v24 M14 42 h20" stroke="#5b3a29" stroke-width="3" stroke-linecap="round"/><path d="M8 16 h32" stroke="#5b3a29" stroke-width="3" stroke-linecap="round"/><path d="M8 16 l-5 10 h10z M40 16 l-5 10 h10z" fill="none" stroke="#7c2d12" stroke-width="2"/><path d="M1 26 a7 5 0 0 0 14 0z" fill="#ffb703" '+OL+'/><path d="M33 26 a7 5 0 0 0 14 0z" fill="#ffb703" '+OL+'/><circle cx="8" cy="21" r="4" fill="#e6ccb2" '+OL+'/><rect x="36" y="18" width="8" height="7" rx="1.5" fill="#6c757d" '+OL+'/><circle cx="24" cy="12" r="3.4" fill="#e63946" '+OL+'/>',
+  broom:'<path d="M31 4 L20 26" stroke="#9c6644" stroke-width="4.4" stroke-linecap="round"/><path d="M20 24 L8 42 M20 24 L16 44 M20 24 L25 44 M20 24 L33 41" stroke="#e9c46a" stroke-width="4" stroke-linecap="round"/><path d="M14 30 h15 l-2 6 H16z" fill="#e85d04" '+OL+'/><path d="M6 12 q4 2 4 6 M38 34 q5 1 6 5" fill="none" stroke="#adb5bd" stroke-width="2.2" stroke-linecap="round"/>',
+  mopBucket:'<path d="M38 3 L27 24" stroke="#4361ee" stroke-width="4.2" stroke-linecap="round"/><path d="M27 22 q-10 2 -12 13 M27 22 q-4 8 -3 16 M27 22 q3 8 9 13 M27 22 q7 5 13 6" fill="none" stroke="#90caf9" stroke-width="4.6" stroke-linecap="round"/><path d="M4 31 h23 l-3 13 H7z" fill="#4cc9f0" '+OL+'/><ellipse cx="15.5" cy="31" rx="11.5" ry="3.4" fill="#caf0f8" '+OL+'/>',
+  windowGlass:'<rect x="9" y="5" width="30" height="38" rx="3" fill="#caf0f8" '+OL+'/><path d="M24 5 v38 M9 24 h30" stroke="#7c2d12" stroke-width="2.4"/><path d="M14 34 L28 10 M20 38 L34 14" stroke="#ffffff" stroke-width="3.4" stroke-linecap="round" opacity=".85"/><path d="M36 8 l1.6 4 4 1.6 -4 1.6 L36 19 l-1.6 -3.8 -4 -1.6 4 -1.6z" fill="#ffd60a" '+OL+'/>',
+  windowFrame:'<rect x="7" y="5" width="34" height="38" rx="3" fill="#e0fbfc" '+OL+'/><rect x="7" y="5" width="34" height="38" rx="3" fill="none" stroke="#9c6644" stroke-width="5"/><path d="M24 7 v34 M9 24 h30" stroke="#9c6644" stroke-width="3.4"/><rect x="28" y="30" width="15" height="10" rx="3" fill="#ffd60a" '+OL+' transform="rotate(-12 35 35)"/><circle cx="33" cy="34" r="1.5" fill="#e9c46a"/><circle cx="38" cy="37" r="1.5" fill="#e9c46a"/>',
+  oldBox:'<path d="M8 18 L24 10 L40 18 V40 H8z" fill="#dda15e" '+OL+'/><path d="M8 18 h32 M24 10 v30" stroke="#9c6644" stroke-width="2.4"/><path d="M8 18 L3 11 h16 l5 7 M40 18 l5 -7 H29 l-5 7" fill="#bc8a5f" '+OL+'/><rect x="17" y="3" width="13" height="9" rx="2" fill="#90caf9" '+OL+' transform="rotate(-8 23 7)"/>',
+  recycleBin:'<path d="M13 16 h22 l-3 27 H16z" fill="#38b000" '+OL+'/><rect x="10" y="11" width="28" height="6" rx="3" fill="#2b9348" '+OL+'/>'+tx(24,36,"♻",19,"#ffffff"),
+  spray:'<path d="M20 18 h13 v24 a3 3 0 0 1 -3 3 h-7 a3 3 0 0 1 -3 -3z" fill="#4cc9f0" '+OL+'/><path d="M23 18 v-6 h10 l7 -5 v6 h-7" fill="#4361ee" '+OL+'/><rect x="23" y="27" width="8" height="11" rx="2" fill="#ffffff"/><path d="M41 8 l4 -2 M42 13 h5 M41 18 l4 2" stroke="#90caf9" stroke-width="2.4" stroke-linecap="round"/>',
+  stoveBrush:'<rect x="6" y="16" width="36" height="24" rx="4" fill="#495057" '+OL+'/><circle cx="17" cy="28" r="7" fill="#212529" stroke="#adb5bd" stroke-width="2.4"/><circle cx="32" cy="28" r="7" fill="#212529" stroke="#adb5bd" stroke-width="2.4"/><path d="M17 21 v14 M10 28 h14 M32 21 v14 M25 28 h14" stroke="#6c757d" stroke-width="2"/><path d="M34 4 l8 12" stroke="#e85d04" stroke-width="4.4" stroke-linecap="round"/><path d="M38 14 l6 3 M36 18 l6 1" stroke="#ffd60a" stroke-width="3" stroke-linecap="round"/><circle cx="12" cy="12" r="3" fill="#caf0f8" '+OL+'/><circle cx="20" cy="9" r="2.2" fill="#caf0f8" '+OL+'/>',
+  toiletBrush:'<path d="M12 6 h15 v14 h7 a8 8 0 0 1 -8 8 h-2 l2 14 H14 l-2 -20 V6z" fill="#ffffff" '+OL+'/><path d="M12 13 h15" stroke="#90caf9" stroke-width="3"/><path d="M38 5 L30 27" stroke="#4361ee" stroke-width="4" stroke-linecap="round"/><path d="M30 25 l-5 8 M30 25 l1 9 M30 25 l6 6" stroke="#ffd60a" stroke-width="3.6" stroke-linecap="round"/><circle cx="18" cy="34" r="2.6" fill="#caf0f8" '+OL+'/>',
+  sinkSponge:'<path d="M7 22 h34 l-5 13 H12z" fill="#e9ecef" '+OL+'/><path d="M24 35 v8 M16 44 h16" stroke="#6c757d" stroke-width="3.4" stroke-linecap="round"/><path d="M24 22 v-9 a6 6 0 0 1 12 0" fill="none" stroke="#6c757d" stroke-width="4" stroke-linecap="round"/><path d="M36 13 v5" stroke="#4cc9f0" stroke-width="3" stroke-linecap="round"/><rect x="6" y="12" width="15" height="9" rx="3" fill="#ffd60a" '+OL+' transform="rotate(-14 13 16)"/><circle cx="15" cy="9" r="2.6" fill="#caf0f8" '+OL+'/><circle cx="21" cy="12" r="2" fill="#caf0f8" '+OL+'/>',
+  fridge:'<rect x="12" y="3" width="24" height="42" rx="4" fill="#e9ecef" '+OL+'/><path d="M12 17 h24" stroke="#adb5bd" stroke-width="2.6"/><path d="M31 9 v5 M31 21 v7" stroke="#6c757d" stroke-width="3" stroke-linecap="round"/><rect x="16" y="7" width="7" height="6" rx="1.5" fill="#ff8fab"/><circle cx="20" cy="26" r="4" fill="#fb8500" '+OL+'/><rect x="26" y="31" width="6" height="9" rx="1.5" fill="#90caf9" '+OL+'/><path d="M15 36 h18" stroke="#ced4da" stroke-width="2.4"/>',
+  trashExpired:'<path d="M13 15 h22 l-3 28 H16z" fill="#6c757d" '+OL+'/><rect x="10" y="10" width="28" height="6" rx="3" fill="#495057" '+OL+'/><path d="M19 22 v14 M24 22 v14 M29 22 v14" stroke="#ced4da" stroke-width="2.4" stroke-linecap="round"/><rect x="29" y="2" width="11" height="13" rx="2" fill="#ffffff" '+OL+' transform="rotate(14 34 8)"/><path d="M32 5 l6 7 M38 5 l-6 7" stroke="#e63946" stroke-width="2.4" stroke-linecap="round"/>',
+  coupletDoor:'<rect x="14" y="4" width="20" height="41" rx="2" fill="#9c6644" '+OL+'/><circle cx="30" cy="25" r="2.4" fill="#ffd60a" '+OL+'/><rect x="3" y="6" width="10" height="34" rx="1.5" fill="#d90429" '+OL+'/><rect x="35" y="6" width="10" height="34" rx="1.5" fill="#d90429" '+OL+'/>'+tx(8,27,"春",10,"#ffe066")+tx(40,27,"福",10,"#ffe066"),
+  windowArt:'<path d="M24 4 L44 24 L24 44 L4 24z" fill="#d90429" '+OL+'/><circle cx="24" cy="24" r="6" fill="#ffd60a" '+OL+'/><path d="M24 10 q5 7 0 9 q-5 -2 0 -9 M24 38 q-5 -7 0 -9 q5 2 0 9 M10 24 q7 -5 9 0 q-2 5 -9 0 M38 24 q-7 5 -9 0 q2 -5 9 0" fill="#ff8fab" '+OL+'/>',
+  windowArtWindow:'<rect x="7" y="5" width="34" height="38" rx="3" fill="#caf0f8" '+OL+'/><path d="M24 5 v38 M7 24 h34" stroke="#9c6644" stroke-width="3"/><path d="M24 11 L37 24 L24 37 L11 24z" fill="#d90429" '+OL+'/><circle cx="24" cy="24" r="4.6" fill="#ffd60a" '+OL+'/>',
+  lantern:lanternAt(24,25,1.05),
+  lanternHang:'<path d="M4 6 h40" stroke="#7f4f24" stroke-width="4" stroke-linecap="round"/>'+lanternAt(24,28,0.95),
+  lanternCarry:'<path d="M24 12 q-14 -8 -20 2" fill="none" stroke="#7c2d12" stroke-width="3" stroke-linecap="round"/><circle cx="4" cy="15" r="4" fill="#ffd9b3" '+OL+'/>'+lanternAt(27,28,0.95),
+  mainLantern:'<circle cx="24" cy="24" r="21" fill="#fff3d6"/>'+lanternAt(24,25,1.12,"#c1121f"),
+  lanternsShow:lanternAt(13,24,0.72,"#e63946")+lanternAt(35,24,0.72,"#f48c06")+lanternAt(24,28,0.92,"#d90429"),
+  doorGod:'<rect x="11" y="3" width="26" height="42" rx="3" fill="#c1121f" '+OL+'/><path d="M15 12 a9 7 0 0 1 18 0 l-3 4 H18z" fill="#343a40" '+OL+'/><circle cx="24" cy="20" r="8" fill="#ffd9b3" '+OL+'/><path d="M17 16 l5 3 M31 16 l-5 3" stroke="#343a40" stroke-width="2.4" stroke-linecap="round"/><circle cx="20.5" cy="21" r="1.4" fill="#343a40"/><circle cx="27.5" cy="21" r="1.4" fill="#343a40"/><path d="M16 27 q8 12 16 0 l-3 13 H19z" fill="#495057" '+OL+'/><path d="M13 36 h22" stroke="#ffb703" stroke-width="3"/>',
+  doorGodDoor:'<rect x="6" y="4" width="36" height="41" rx="2" fill="#9c6644" '+OL+'/><path d="M24 4 v41" stroke="#7f4f24" stroke-width="2.4"/><rect x="9" y="8" width="12" height="30" rx="2" fill="#c1121f" '+OL+'/><rect x="27" y="8" width="12" height="30" rx="2" fill="#c1121f" '+OL+'/><circle cx="15" cy="18" r="4.6" fill="#ffd9b3" '+OL+'/><circle cx="33" cy="18" r="4.6" fill="#ffd9b3" '+OL+'/><path d="M11 27 q4 7 8 0 M29 27 q4 7 8 0" fill="#495057"/>',
+  fu:'<path d="M24 3 L45 24 L24 45 L3 24z" fill="#d90429" '+OL+'/><path d="M24 8 L40 24 L24 40 L8 24z" fill="none" stroke="#ffb703" stroke-width="2"/>'+tx(24,32,"福",20,"#ffe066"),
+  fuDoor:'<rect x="8" y="3" width="32" height="42" rx="2" fill="#9c6644" '+OL+'/><path d="M24 8 L39 23 L24 38 L9 23z" fill="#d90429" '+OL+'/>'+tx(24,23,"福",17,"#ffe066",'transform="rotate(180 24 23)"'),
+  kumquat:'<path d="M15 34 h18 l-3 11 H18z" fill="#bc4749" '+OL+'/><path d="M24 34 V20 M24 26 q-8 -2 -11 -9 M24 24 q8 -2 11 -9" fill="none" stroke="#5b3a29" stroke-width="3" stroke-linecap="round"/><circle cx="13" cy="15" r="7" fill="#38b000" '+OL+'/><circle cx="35" cy="15" r="7" fill="#38b000" '+OL+'/><circle cx="24" cy="10" r="8" fill="#2b9348" '+OL+'/><circle cx="12" cy="17" r="3.4" fill="#fb8500" '+OL+'/><circle cx="24" cy="13" r="3.6" fill="#fb8500" '+OL+'/><circle cx="35" cy="17" r="3.4" fill="#fb8500" '+OL+'/><circle cx="19" cy="22" r="3" fill="#ffb703" '+OL+'/><circle cx="30" cy="22" r="3" fill="#ffb703" '+OL+'/>',
+  kumquatPlace:'<path d="M4 44 h40" stroke="#b08968" stroke-width="3.4" stroke-linecap="round"/>'+
+    '<path d="M16 32 h16 l-2.5 10 h-11z" fill="#bc4749" '+OL+'/><path d="M24 32 V19" stroke="#5b3a29" stroke-width="3"/><circle cx="15" cy="15" r="6.4" fill="#38b000" '+OL+'/><circle cx="33" cy="15" r="6.4" fill="#38b000" '+OL+'/><circle cx="24" cy="10" r="7.4" fill="#2b9348" '+OL+'/><circle cx="14" cy="17" r="3.2" fill="#fb8500" '+OL+'/><circle cx="24" cy="12" r="3.4" fill="#fb8500" '+OL+'/><circle cx="33" cy="17" r="3.2" fill="#fb8500" '+OL+'/>'+envelopeAt(41,36,0.42,8),
+  mushroomBowl:bowlAt(24,32,1,'<ellipse cx="24" cy="29" rx="16" ry="4" fill="#90caf9"/><path d="M4 27 a11 10 0 0 1 22 0z" fill="#9c6644" '+OL+'/><path d="M12 27 h8 l-1.6 7 h-4.8z" fill="#ffe8c2" '+OL+'/><path d="M23 26 a10 9 0 0 1 20 0z" fill="#7f4f24" '+OL+'/><path d="M30 26 h7 l-1.4 7 h-4.2z" fill="#ffe8c2" '+OL+'/><circle cx="13" cy="20" r="2.6" fill="#e6ccb2"/><circle cx="33" cy="19" r="2.4" fill="#e6ccb2"/>'),
+  bambooShoot:'<path d="M24 3 C34 12 36 28 30 43 H18 C12 28 14 12 24 3z" fill="#e9c46a" '+OL+'/><path d="M14 17 q10 7 20 0 M14 28 q10 7 20 0 M16 38 q8 5 16 0" fill="none" stroke="#9c6644" stroke-width="3"/><path d="M19 10 q5 4 10 0" fill="none" stroke="#38b000" stroke-width="2.6"/><path d="M24 3 q-2 12 0 22" fill="none" stroke="#38b000" stroke-width="2.4"/>',
+  roeGrill:'<path d="M6 34 h36 M9 34 l4 9 M39 34 l-4 9" stroke="#495057" stroke-width="3" stroke-linecap="round"/>'+roeAt(24,20,0.82)+'<path d="M13 40 q3 -6 6 0 q3 5 6 0 q3 -6 6 0 q3 5 5 0" fill="none" stroke="#e85d04" stroke-width="3" stroke-linecap="round"/>',
+  roeSlices:'<ellipse cx="23" cy="37" rx="20" ry="6" fill="#e9ecef" '+OL+'/><g transform="rotate(-20 13 26)"><rect x="6.5" y="16" width="13" height="20" rx="6.5" fill="#f48c06" '+OL+'/></g><g><rect x="16.5" y="13" width="13" height="23" rx="6.5" fill="#e85d04" '+OL+'/></g><g transform="rotate(20 33 26)"><rect x="26.5" y="16" width="13" height="20" rx="6.5" fill="#faa307" '+OL+'/></g><path d="M12 39 q11 -5 22 0" fill="none" stroke="#38b000" stroke-width="2.8" stroke-linecap="round"/>',
+  greens:greensAt(24,22,1.1),
+  greensBoard:'<rect x="5" y="30" width="38" height="10" rx="3" fill="#dda15e" '+OL+'/>'+greensAt(19,18,0.9)+'<path d="M30 12 q10 2 12 10 l-9 4 q-4 -7 -3 -14z" fill="#ced4da" '+OL+'/><path d="M31 13 L24 4" stroke="#7f4f24" stroke-width="4" stroke-linecap="round"/>',
+  cabbage:'<circle cx="22" cy="25" r="16" fill="#95d5b2" '+OL+'/><path d="M10 18 q12 -8 24 0 M9 28 q13 8 26 0 M22 9 q-7 16 0 32 M14 12 q-5 13 0 26 M30 12 q5 13 0 26" fill="none" stroke="#40916c" stroke-width="2.2"/><path d="M34 34 l9 9" stroke="#7f4f24" stroke-width="4" stroke-linecap="round"/>',
+  chickenPot:potAt(24,28,1,"#4361ee")+'<path d="M18 20 q-2 -8 5 -10 q7 1 6 8 l7 5 q3 3 0 6 q-4 3 -8 -1 l-6 -4 q-4 -1 -4 -4z" fill="#dda15e" '+OL+'/><circle cx="13" cy="18" r="2.6" fill="#caf0f8" '+OL+'/><circle cx="36" cy="15" r="2.2" fill="#caf0f8" '+OL+'/><path d="M15 8 q-3 -4 0 -6 M30 7 q3 -4 0 -6" fill="none" stroke="#adb5bd" stroke-width="2" stroke-linecap="round"/>',
+  soupPot:potAt(24,28,1,"#9d0208",true)+'<path d="M15 9 q-3 -5 0 -7 M24 8 q3 -5 0 -7 M33 9 q-3 -5 0 -7" fill="none" stroke="#adb5bd" stroke-width="2.2" stroke-linecap="round"/>',
+  radishGrater:'<path d="M14 4 q12 2 13 14 q1 14 -8 26 q-8 -8 -10 -22 q-1 -13 5 -18z" fill="#ffffff" '+OL+'/><path d="M14 5 q-6 -4 -9 -1 q3 6 9 5 M16 5 q1 -6 6 -7 q1 6 -4 9" fill="#38b000" '+OL+'/><rect x="30" y="16" width="13" height="26" rx="3" fill="#adb5bd" '+OL+' transform="rotate(8 36 29)"/><circle cx="35" cy="24" r="1.6" fill="#495057"/><circle cx="39" cy="30" r="1.6" fill="#495057"/><circle cx="34" cy="35" r="1.6" fill="#495057"/><path d="M24 42 q4 -3 8 0 M28 45 q4 -3 8 0" fill="none" stroke="#e9ecef" stroke-width="2.6" stroke-linecap="round"/>',
+  radishCakeSteamer:'<path d="M7 26 h34 l-3 16 H10z" fill="#dda15e" '+OL+'/><path d="M7 32 h34 M12 26 l2 16 M24 26 v16 M36 26 l-2 16" stroke="#bc8a5f" stroke-width="2.2"/><ellipse cx="24" cy="25" rx="17" ry="5" fill="#bc8a5f" '+OL+'/><rect x="14" y="13" width="20" height="11" rx="3" fill="#fff8e7" '+OL+'/><circle cx="20" cy="18" r="1.8" fill="#e85d04"/><circle cx="28" cy="17" r="1.8" fill="#38b000"/><path d="M16 8 q-3 -4 0 -6 M27 8 q3 -4 0 -6" fill="none" stroke="#adb5bd" stroke-width="2" stroke-linecap="round"/>',
+  marinadeBowl:bowlAt(24,29,1,'<ellipse cx="24" cy="27" rx="16" ry="4.4" fill="#5b2c14"/><path d="M15 26 q9 -5 18 0" fill="none" stroke="#bc6c25" stroke-width="2.6" stroke-linecap="round"/><path d="M31 24 L42 8" stroke="#9c6644" stroke-width="4" stroke-linecap="round"/><ellipse cx="43" cy="7" rx="4" ry="5.4" fill="#ced4da" '+OL+' transform="rotate(32 43 7)"/>'),
+  tofuPot:potAt(24,29,1,"#7f4f24")+'<rect x="13" y="14" width="10" height="9" rx="2" fill="#bc6c25" '+OL+' transform="rotate(-8 18 18)"/><rect x="25" y="13" width="10" height="9" rx="2" fill="#9c6644" '+OL+' transform="rotate(9 30 17)"/><path d="M16 8 q-3 -4 0 -6 M31 8 q3 -4 0 -6" fill="none" stroke="#adb5bd" stroke-width="2" stroke-linecap="round"/>',
+  dough:'<path d="M6 30 h36 a18 14 0 0 1 -36 0z" fill="#4361ee" '+OL+'/><path d="M6 30 h36" stroke="#ffb703" stroke-width="3"/><path d="M11 30 a13 11 0 0 1 26 0z" fill="#ffe8c2" '+OL+'/><circle cx="13" cy="17" r="6" fill="#ffd9b3" '+OL+'/><circle cx="35" cy="17" r="6" fill="#ffd9b3" '+OL+'/><path d="M17 12 q3 -3 6 -2 M31 12 q-3 -3 -6 -2" fill="none" stroke="#e0a458" stroke-width="2.4" stroke-linecap="round"/>',
+  rollingSkin:'<ellipse cx="24" cy="34" rx="18" ry="9" fill="#fff3d6" '+OL+'/><rect x="9" y="13" width="30" height="9" rx="4.5" fill="#dda15e" '+OL+' transform="rotate(-9 24 17)"/><path d="M8 20 l-5 3 M40 11 l5 -3" stroke="#9c6644" stroke-width="4" stroke-linecap="round"/><path d="M14 34 q10 -4 20 0" fill="none" stroke="#e0a458" stroke-width="2"/>',
+  fillingBowl:bowlAt(24,30,1,'<path d="M8 29 Q12 15 24 15 Q36 15 40 29z" fill="#e5989b" '+OL+'/><circle cx="17" cy="23" r="2" fill="#38b000"/><circle cx="27" cy="21" r="2" fill="#38b000"/><circle cx="33" cy="25" r="2" fill="#fff3d6"/><path d="M30 20 L43 5 M35 22 L46 10" stroke="#7f4f24" stroke-width="2.8" stroke-linecap="round"/>'),
+  dumplingWrap:dumplingAt(24,27,1.25)+'<circle cx="8" cy="15" r="5.4" fill="#ffd9b3" '+OL+'/><circle cx="40" cy="15" r="5.4" fill="#ffd9b3" '+OL+'/><path d="M14 10 q4 -4 8 -2 M34 10 q-4 -4 -8 -2" fill="none" stroke="#e85d04" stroke-width="2.4" stroke-linecap="round"/>',
+  kettle:'<path d="M15 40 L17 22 a7 7 0 0 1 7-6 h3 a7 7 0 0 1 7 6 l2 18z" fill="#adb5bd" '+OL+'/><path d="M17 27 L5 18 q-3 9 7 13z" fill="#6c757d" '+OL+'/><path d="M34 25 q10 -2 9 6 q-1 7 -10 6" fill="none" stroke="#343a40" stroke-width="3.4"/><path d="M18 17 a8 7 0 0 1 15 0" fill="none" stroke="#343a40" stroke-width="3.2"/><rect x="21" y="9" width="9" height="5" rx="2.4" fill="#343a40"/><path d="M7 11 q-3 -5 0 -8 M15 9 q3 -5 0 -7" fill="none" stroke="#90caf9" stroke-width="2.4" stroke-linecap="round"/><path d="M13 45 q4 -5 7 0 q3 5 6 0 q3 -5 7 0" fill="none" stroke="#e85d04" stroke-width="3" stroke-linecap="round"/>',
+  dumplingPot:potAt(24,29,1,"#4361ee")+dumplingAt(16,19,0.72)+dumplingAt(31,18,0.72)+'<circle cx="24" cy="13" r="2.4" fill="#caf0f8" '+OL+'/><circle cx="38" cy="14" r="2" fill="#caf0f8" '+OL+'/>',
+  garlic:'<path d="M24 5 q3 8 9 12 q7 10 2 20 q-4 7 -11 7 q-7 0 -11 -7 q-5 -10 2 -20 q6 -4 9 -12z" fill="#ffffff" '+OL+'/><path d="M24 12 v30 M16 18 q-3 12 2 22 M32 18 q3 12 -2 22" fill="none" stroke="#d8bbd8" stroke-width="2.2"/><path d="M20 6 q4 -4 8 0" fill="none" stroke="#b08968" stroke-width="2.6" stroke-linecap="round"/>',
+  sauceDish:'<ellipse cx="24" cy="32" rx="18" ry="10" fill="#ffffff" '+OL+'/><ellipse cx="24" cy="30" rx="14" ry="7" fill="#5b2c14"/><circle cx="19" cy="29" r="2" fill="#e63946"/><circle cx="28" cy="31" r="2" fill="#38b000"/><path d="M30 27 L43 10" stroke="#9c6644" stroke-width="4" stroke-linecap="round"/><ellipse cx="44" cy="9" rx="4" ry="5" fill="#ced4da" '+OL+' transform="rotate(36 44 9)"/>',
+  dumplingScoop:'<path d="M32 8 L20 24" stroke="#7f4f24" stroke-width="4.4" stroke-linecap="round"/><circle cx="17" cy="31" r="14" fill="#ced4da" '+OL+'/><circle cx="11" cy="36" r="1.7" fill="#6c757d"/><circle cx="18" cy="39" r="1.7" fill="#6c757d"/><circle cx="24" cy="35" r="1.7" fill="#6c757d"/>'+dumplingAt(17,28,0.85),
+  plateFood:'<ellipse cx="24" cy="27" rx="20" ry="15" fill="#ffffff" '+OL+'/><ellipse cx="24" cy="27" rx="14" ry="10" fill="#fff3d6" '+OL+'/>'+dumplingAt(17,25,0.68)+dumplingAt(30,25,0.68)+dumplingAt(24,32,0.68)+'<circle cx="24" cy="19" r="3" fill="#38b000" '+OL+'/>',
+  bento:'<rect x="6" y="13" width="36" height="27" rx="5" fill="#9d0208" '+OL+'/><rect x="10" y="17" width="13" height="19" rx="3" fill="#ffffff"/><rect x="26" y="17" width="12" height="9" rx="3" fill="#fb8500"/><rect x="26" y="28" width="12" height="8" rx="3" fill="#38b000"/><circle cx="16" cy="25" r="4" fill="#e63946" '+OL+'/><path d="M12 33 q5 -3 9 0" stroke="#e9c46a" stroke-width="2.4" fill="none"/>',
+  buddhaPot:potAt(24,29,1.05,"#7f4f24")+'<circle cx="15" cy="18" r="4.6" fill="#9c6644" '+OL+'/><circle cx="25" cy="15" r="5" fill="#e5989b" '+OL+'/><circle cx="34" cy="18" r="4.4" fill="#e9c46a" '+OL+'/><path d="M16 8 q-3 -4 0 -6 M30 8 q3 -4 0 -6" fill="none" stroke="#adb5bd" stroke-width="2" stroke-linecap="round"/>',
+  duckPlate:'<ellipse cx="24" cy="38" rx="20" ry="6" fill="#e9ecef" '+OL+'/>'+duckAt(22,24,1),
+  orderDishPhone:phoneAt(15,24,1)+'<rect x="25" y="20" width="20" height="16" rx="3" fill="#9d0208" '+OL+'/><rect x="28" y="23" width="6" height="10" fill="#ffffff"/><rect x="36" y="23" width="6" height="4" fill="#fb8500"/><rect x="36" y="29" width="6" height="4" fill="#38b000"/><path d="M29 12 q6 -5 12 0" fill="none" stroke="#38b000" stroke-width="2.6" stroke-linecap="round"/>',
+  orderBuddhaPhone:phoneAt(15,24,1)+potAt(34,29,0.72,"#7f4f24")+'<circle cx="34" cy="18" r="4" fill="#e5989b" '+OL+'/>',
+  orderDuckPhone:phoneAt(15,24,1)+duckAt(33,27,0.78),
+  numberTicket:'<path d="M6 15 h36 v7 a5 5 0 0 0 0 10 v7 H6 v-7 a5 5 0 0 0 0 -10z" fill="#ffd60a" '+OL+'/><path d="M31 16 v22" stroke="#e85d04" stroke-width="2.2" stroke-dasharray="3 4"/>'+tx(18,34,"88",17,"#9d0208")+tx(36,33,"號",11,"#9d0208"),
+  queueTray:'<rect x="28" y="8" width="17" height="12" rx="2" fill="#ffb703" '+OL+'/>'+tx(36.5,17,"取餐",8,"#7c2d12")+'<path d="M28 34 h17 M31 34 v9 M42 34 v9" stroke="#9c6644" stroke-width="3"/>'+personAt(10,28,0.85,"#4361ee")+personAt(21,30,0.95,"#e85d04"),
+  coolerBag:'<path d="M10 17 h28 l-3 26 H13z" fill="#4cc9f0" '+OL+'/><path d="M10 17 h28 l-1 8 H11z" fill="#4361ee"/><path d="M17 17 q7 -12 14 0" fill="none" stroke="#7c2d12" stroke-width="3"/><path d="M24 29 v9 M19 33 h10 M20 29 l8 9 M28 29 l-8 9" stroke="#ffffff" stroke-width="2.2" stroke-linecap="round"/>',
+  dishBag:'<path d="M11 18 h26 l3 26 H8z" fill="#ffb703" '+OL+'/><path d="M17 18 q7 -13 14 0" fill="none" stroke="#7c2d12" stroke-width="3"/><rect x="15" y="8" width="18" height="12" rx="3" fill="#9d0208" '+OL+'/><rect x="18" y="11" width="5" height="6" fill="#ffffff"/><rect x="25" y="11" width="5" height="6" fill="#38b000"/>',
+  receipt:'<path d="M13 4 h22 v38 l-4 -3 -4 3 -3 -3 -4 3 -3 -3 -4 3z" fill="#ffffff" '+OL+'/><path d="M18 13 h12 M18 20 h12 M18 27 h8" stroke="#adb5bd" stroke-width="2.6" stroke-linecap="round"/><path d="M17 34 l4 4 8 -9" fill="none" stroke="#38b000" stroke-width="3.4" stroke-linecap="round" stroke-linejoin="round"/>',
+  dishStack:'<ellipse cx="22" cy="38" rx="17" ry="5" fill="#ced4da" '+OL+'/><ellipse cx="22" cy="31" rx="17" ry="5" fill="#ffffff" '+OL+'/><ellipse cx="22" cy="24" rx="17" ry="5" fill="#fff3d6" '+OL+'/>'+dumplingAt(17,20,0.62)+dumplingAt(28,20,0.62),
+  serveTray:'<path d="M5 36 h38" stroke="#9c6644" stroke-width="4" stroke-linecap="round"/><path d="M10 36 a14 13 0 0 1 28 0z" fill="#ced4da" '+OL+'/><circle cx="24" cy="21" r="3.4" fill="#e85d04" '+OL+'/><path d="M15 30 q9 -6 18 0" fill="none" stroke="#ffffff" stroke-width="3" stroke-linecap="round"/><circle cx="7" cy="40" r="4" fill="#ffd9b3" '+OL+'/><circle cx="41" cy="40" r="4" fill="#ffd9b3" '+OL+'/>',
+  wokGreens:'<path d="M7 24 h34 a17 13 0 0 1 -34 0z" fill="#343a40" '+OL+'/><path d="M41 24 l7 -6" stroke="#343a40" stroke-width="4.4" stroke-linecap="round"/>'+greensAt(18,15,0.78)+greensAt(29,14,0.72)+'<path d="M31 18 L40 6" stroke="#9c6644" stroke-width="3.6" stroke-linecap="round"/><path d="M14 42 q4 -5 7 0 q3 5 6 0 q3 -5 7 0" fill="none" stroke="#e85d04" stroke-width="3" stroke-linecap="round"/>',
+  ladleBowl:bowlAt(20,32,0.95,'<ellipse cx="20" cy="30" rx="15" ry="4" fill="#f4a261"/>')+'<path d="M29 25 L42 8" stroke="#9c6644" stroke-width="4" stroke-linecap="round"/><path d="M24 22 a8 7 0 0 0 12 3 a8 7 0 0 0 -12 -3z" fill="#ced4da" '+OL+'/><path d="M29 29 q1 5 -2 8" fill="none" stroke="#f4a261" stroke-width="3" stroke-linecap="round"/>',
+  fishPlate:'<ellipse cx="24" cy="33" rx="21" ry="9" fill="#ffffff" '+OL+'/>'+fishAt(24,25,1)+'<path d="M14 12 q-3 -5 0 -8 M27 11 q3 -5 0 -8" fill="none" stroke="#adb5bd" stroke-width="2.2" stroke-linecap="round"/><path d="M13 36 q11 -4 22 0" fill="none" stroke="#38b000" stroke-width="2.6" stroke-linecap="round"/>',
+  envelope:envelopeAt(24,24,1.1,0),
+  envelopeStuff:'<rect x="16" y="2" width="17" height="15" rx="2" fill="#38b000" '+OL+' transform="rotate(-7 24 9)"/>'+tx(24,13,"$",11,"#ffffff")+envelopeAt(24,29,1.02,0),
+  envelopeReceive:envelopeAt(24,20,1,0)+'<path d="M10 40 q14 8 28 0 l-3 6 H13z" fill="#ffd9b3" '+OL+'/><path d="M15 39 q4 -5 9 -3 M33 39 q-4 -5 -9 -3" fill="none" stroke="#e0a458" stroke-width="2"/>',
+  envelopeStack:envelopeStackAt(),
+  queueKids:queueAt(),
+  blessingSpeech:speechAt("福","#c1121f")+'<path d="M15 44 q4 -7 9 -7 q5 0 9 7z" fill="#ffd9b3" '+OL+'/><path d="M24 37 v7" stroke="#e0a458" stroke-width="2"/>',
+  elders:personAt(15,27,1,"#6c757d","#e9ecef")+personAt(34,27,1,"#9d4edd","#e9ecef")+envelopeAt(24,34,0.55,0),
+  bankQueue:'<path d="M6 15 L24 5 L42 15z" fill="#4361ee" '+OL+'/><rect x="8" y="15" width="32" height="5" fill="#90caf9" '+OL+'/><path d="M12 20 v13 M20 20 v13 M28 20 v13 M36 20 v13" stroke="#4361ee" stroke-width="3.4"/><rect x="7" y="33" width="34" height="5" fill="#4361ee" '+OL+'/>'+personAt(16,40,0.55,"#e85d04")+personAt(27,40,0.55,"#38b000"),
+  billsFan:'<g transform="rotate(-24 24 40)"><rect x="14" y="6" width="20" height="34" rx="2" fill="#95d5b2" '+OL+'/></g><g transform="rotate(0 24 40)"><rect x="14" y="4" width="20" height="36" rx="2" fill="#d8f3dc" '+OL+'/></g><g transform="rotate(24 24 40)"><rect x="14" y="6" width="20" height="34" rx="2" fill="#74c69d" '+OL+'/></g><circle cx="24" cy="21" r="7" fill="#ffffff" '+OL+'/>'+tx(24,26,"$",12,"#2b9348")+'<path d="M8 8 l1.5 3.5 L13 13 l-3.5 1.5 L8 18 l-1.5 -3.5 L3 13 l3.5 -1.5z" fill="#ffd60a" '+OL+'/>',
+  teapotPour:'<path d="M12 30 a12 11 0 0 1 24 0 q0 10 -12 10 q-12 0 -12 -10z" fill="#bc4749" '+OL+'/><path d="M12 27 L3 20 q-1 8 6 11z M36 26 q9 -1 8 6 q-1 6 -9 4" fill="#9d0208" '+OL+'/><path d="M18 20 a7 5 0 0 1 12 0" fill="none" stroke="#7c2d12" stroke-width="3"/><circle cx="24" cy="16" r="3" fill="#ffb703" '+OL+'/><path d="M5 31 q-2 6 2 9" fill="none" stroke="#d4a373" stroke-width="2.6" stroke-linecap="round"/>',
+  teaSnackTray:'<path d="M4 38 h40" stroke="#9c6644" stroke-width="4" stroke-linecap="round"/>'+teaCupAt(15,28,0.85)+'<circle cx="34" cy="30" r="8" fill="#dda15e" '+OL+'/><circle cx="31" cy="27" r="1.6" fill="#7f4f24"/><circle cx="37" cy="31" r="1.6" fill="#7f4f24"/><circle cx="33" cy="34" r="1.6" fill="#7f4f24"/>',
+  tv:'<rect x="5" y="10" width="38" height="27" rx="4" fill="#343a40" '+OL+'/><rect x="9" y="14" width="30" height="19" rx="2" fill="#90caf9"/><path d="M17 10 L10 3 M31 10 L38 3" stroke="#343a40" stroke-width="2.6" stroke-linecap="round"/><path d="M18 44 h12" stroke="#343a40" stroke-width="3.4" stroke-linecap="round"/>',
+  tvShow:'<rect x="5" y="10" width="38" height="27" rx="4" fill="#343a40" '+OL+'/><rect x="9" y="14" width="30" height="19" rx="2" fill="#3a0ca3"/>'+personAt(21,27,0.72,"#ff5d8f")+'<path d="M28 22 l6 -6" stroke="#343a40" stroke-width="3" stroke-linecap="round"/><circle cx="36" cy="14" r="3.6" fill="#ced4da" '+OL+'/><path d="M18 44 h12" stroke="#343a40" stroke-width="3.4" stroke-linecap="round"/><path d="M12 18 l1.4 3 3 1.4 -3 1.4 L12 27 l-1.4 -3.2 -3 -1.4 3 -1.4z" fill="#ffd60a"/>',
+  firecracker:'<path d="M24 3 v8" stroke="#7c2d12" stroke-width="2.6"/><g fill="#d90429" stroke="#7c2d12" stroke-width="1.8"><rect x="13" y="11" width="9" height="13" rx="3" transform="rotate(-14 17 17)"/><rect x="26" y="11" width="9" height="13" rx="3" transform="rotate(14 30 17)"/><rect x="13" y="25" width="9" height="13" rx="3" transform="rotate(12 17 31)"/><rect x="26" y="25" width="9" height="13" rx="3" transform="rotate(-12 30 31)"/></g><path d="M17 15 v5 M30 15 v5 M17 29 v5 M30 29 v5" stroke="#ffb703" stroke-width="2.2" stroke-linecap="round"/>',
+  firecrackerExplode:'<path d="M24 6 l3 9 9 -5 -5 9 10 2 -9 5 7 7 -10 -2 -1 10 -4 -9 -7 7 1 -10 -10 1 7 -7 -9 -5 10 -2 -4 -9 8 5z" fill="#ffd60a" '+OL+'/><circle cx="24" cy="24" r="8" fill="#e85d04" '+OL+'/>'+tx(24,29,"砰",11,"#ffffff")+'<rect x="8" y="36" width="8" height="11" rx="3" fill="#d90429" '+OL+' transform="rotate(-24 12 41)"/><rect x="33" y="36" width="8" height="11" rx="3" fill="#d90429" '+OL+' transform="rotate(24 37 41)"/>',
+  rooftop:'<path d="M5 24 L24 9 L43 24" fill="none" stroke="#9d0208" stroke-width="6" stroke-linecap="round" stroke-linejoin="round"/><rect x="12" y="24" width="24" height="19" fill="#ffe8c2" '+OL+'/><rect x="20" y="31" width="8" height="12" fill="#9c6644" '+OL+'/><path d="M34 38 h9 M38 33 l5 5 -5 5" fill="none" stroke="#38b000" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round" transform="rotate(-90 38 38)"/>',
+  fireworks:'<path d="M24 24 L24 6 M24 24 L11 11 M24 24 L37 11 M24 24 L7 24 M24 24 L41 24 M24 24 L13 36 M24 24 L35 36" stroke="#e63946" stroke-width="3" stroke-linecap="round"/><circle cx="24" cy="5" r="3" fill="#ffd60a" '+OL+'/><circle cx="10" cy="10" r="3" fill="#4cc9f0" '+OL+'/><circle cx="38" cy="10" r="3" fill="#ff8fab" '+OL+'/><circle cx="6" cy="24" r="3" fill="#ffd60a" '+OL+'/><circle cx="42" cy="24" r="3" fill="#38b000" '+OL+'/><circle cx="24" cy="24" r="4.4" fill="#ffb703" '+OL+'/><path d="M18 44 q6 -8 12 0" fill="none" stroke="#5b3a29" stroke-width="3" stroke-linecap="round"/>',
+  clock:'<circle cx="24" cy="25" r="18" fill="#ffffff" '+OL+'/><circle cx="24" cy="25" r="2.6" fill="#343a40"/><path d="M24 25 V14 M24 25 L32 29" stroke="#343a40" stroke-width="3.4" stroke-linecap="round"/><path d="M24 10 v3 M24 37 v3 M9 25 h3 M36 25 h3" stroke="#e63946" stroke-width="2.8" stroke-linecap="round"/>',
+  countdownClock:'<circle cx="22" cy="27" r="17" fill="#ffffff" '+OL+'/><path d="M22 27 V16 M22 27 L29 31" stroke="#343a40" stroke-width="3.2" stroke-linecap="round"/><circle cx="22" cy="27" r="2.4" fill="#e63946"/>'+tx(38,16,"3",17,"#c1121f")+'<path d="M8 8 l3 3 M14 5 l1 4 M40 26 l4 1" stroke="#ffb703" stroke-width="2.8" stroke-linecap="round"/><circle cx="7" cy="16" r="2.2" fill="#4cc9f0"/><circle cx="42" cy="36" r="2.2" fill="#ff8fab"/>',
+  coffeePour:'<path d="M8 8 h17 l-3 15 H11z" fill="#6c757d" '+OL+'/><path d="M25 12 q9 0 7 8" fill="none" stroke="#343a40" stroke-width="3"/><path d="M15 23 q-1 7 3 10" fill="none" stroke="#7f4f24" stroke-width="3" stroke-linecap="round"/>'+teaCupAt(24,36,0.95),
+  coffeeDrink:'<g transform="rotate(-9 24 28)">'+teaCupAt(24,29,1.18)+'</g><path d="M17 9 q7 5 14 0" fill="none" stroke="#e5989b" stroke-width="3" stroke-linecap="round"/>',
+  giftPack:'<path d="M7 22 h34 l-4 21 H11z" fill="#dda15e" '+OL+'/><path d="M7 22 L2 13 h17 l5 9 M41 22 l5 -9 H29 l-5 9" fill="#bc8a5f" '+OL+'/>'+giftAt(24,15,0.78),
+  giftBag:'<path d="M11 17 h26 l3 27 H8z" fill="#e63946" '+OL+'/><path d="M17 17 q7 -13 14 0" fill="none" stroke="#7c2d12" stroke-width="3"/>'+giftAt(24,31,0.62,"#ffb703"),
+  congratsSpeech:speechAt("恭喜","#c1121f")+'<path d="M8 42 l3 3 M40 42 l-3 3" stroke="#ffb703" stroke-width="3" stroke-linecap="round"/><circle cx="7" cy="37" r="2.2" fill="#4cc9f0"/><circle cx="41" cy="37" r="2.2" fill="#ff8fab"/>',
+  practiceSpeech:speechAt("福","#e85d04")+'<path d="M36 38 a7 7 0 1 1 -7 -7" fill="none" stroke="#38b000" stroke-width="3" stroke-linecap="round"/><path d="M29 26 v6 h6" fill="none" stroke="#38b000" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>',
+  shirtHanger:'<path d="M24 5 a4 4 0 1 1 4 4 q-4 1 -4 5" fill="none" stroke="#6c757d" stroke-width="2.8" stroke-linecap="round"/><path d="M24 14 L6 26 l7 7 4 -3 v14 h14 V30 l4 3 7 -7z" fill="#ff5d8f" '+OL+'/><path d="M19 17 q5 5 10 0" fill="none" stroke="#ffffff" stroke-width="2.6"/>',
+  shirtPerson:personAt(24,20,1.05,"#ff5d8f")+'<path d="M13 34 q11 6 22 0 l-2 10 H15z" fill="#4361ee" '+OL+'/><path d="M18 27 q6 4 12 0" fill="none" stroke="#ffffff" stroke-width="2.6"/>',
+  orangeBox:'<path d="M7 24 h34 l-4 20 H11z" fill="#dda15e" '+OL+'/><path d="M7 24 h34" stroke="#9c6644" stroke-width="3"/>'+orangeAt(16,19,8)+orangeAt(31,19,8)+orangeAt(24,13,8),
+  incense:'<path d="M16 44 V14 M24 44 V8 M32 44 V14" stroke="#b08968" stroke-width="3.4" stroke-linecap="round"/><circle cx="16" cy="12" r="3" fill="#e63946" '+OL+'/><circle cx="24" cy="6" r="3" fill="#e63946" '+OL+'/><circle cx="32" cy="12" r="3" fill="#e63946" '+OL+'/><path d="M12 44 h24 l-4 4 H16z" fill="#7f4f24" '+OL+'/><path d="M18 26 q-4 -5 0 -9 M30 26 q4 -5 0 -9" fill="none" stroke="#adb5bd" stroke-width="2.2" stroke-linecap="round"/>',
+  pray:prayAt(),
+  carDoor:carAt(22,27,1,"#4361ee")+'<path d="M30 14 l11 -5 v17 l-9 2z" fill="#90caf9" '+OL+'/><path d="M8 10 h10 M14 5 l5 5 -5 5" fill="none" stroke="#38b000" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round"/>',
+  carHouse:carAt(17,33,0.85,"#e63946")+'<path d="M29 18 L39 9 L47 18" fill="none" stroke="#9d0208" stroke-width="4.4" stroke-linecap="round" stroke-linejoin="round"/><rect x="33" y="18" width="11" height="11" fill="#ffe8c2" '+OL+'/><path d="M24 24 q7 -4 12 -1" fill="none" stroke="#38b000" stroke-width="2.8" stroke-linecap="round" stroke-dasharray="1 5"/>',
+  navMap:'<path d="M6 10 L17 6 L31 10 L42 6 V38 L31 42 L17 38 L6 42z" fill="#d8f3dc" '+OL+'/><path d="M17 6 v32 M31 10 v32" stroke="#95d5b2" stroke-width="2.4"/><path d="M12 34 C20 26 18 18 29 14" fill="none" stroke="#4361ee" stroke-width="3.4" stroke-linecap="round" stroke-dasharray="1 6"/><path d="M32 5 a7 7 0 0 1 7 7 c0 6 -7 12 -7 12 s-7 -6 -7 -12 a7 7 0 0 1 7 -7z" fill="#e63946" '+OL+'/><circle cx="32" cy="12" r="2.8" fill="#ffffff"/><circle cx="12" cy="34" r="3.4" fill="#4361ee" '+OL+'/>',
+  roadDetour:roadAt()+'<rect x="5" y="6" width="19" height="12" rx="3" fill="#ffb703" '+OL+'/><path d="M9 12 h9 M14 8 l5 4 -5 4" fill="none" stroke="#7c2d12" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/><path d="M12 18 v12" stroke="#6c757d" stroke-width="3"/>',
+  teaTrayServe:'<path d="M4 38 h40" stroke="#9c6644" stroke-width="4" stroke-linecap="round"/>'+teaCupAt(24,27,1)+'<circle cx="7" cy="41" r="4" fill="#ffd9b3" '+OL+'/><circle cx="41" cy="41" r="4" fill="#ffd9b3" '+OL+'/>',
+  parkingSign:'<rect x="13" y="4" width="22" height="28" rx="4" fill="#4361ee" '+OL+'/>'+tx(24,27,"P",22,"#ffffff")+'<path d="M24 32 v12 M15 44 h18" stroke="#6c757d" stroke-width="3.4" stroke-linecap="round"/>',
+  carParked:'<rect x="4" y="6" width="40" height="36" rx="3" fill="#495057" '+OL+'/><path d="M4 15 h40 M4 34 h40" stroke="#ffffff" stroke-width="2.6" stroke-dasharray="6 5"/>'+carAt(24,25,0.88,"#38b000")+tx(40,14,"P",11,"#ffd60a"),
+  souvenir:souvenirAt(24,26,1.05),
+  vegColander:'<path d="M7 24 h34 a17 14 0 0 1 -34 0z" fill="#adb5bd" '+OL+'/><path d="M7 24 H2 M41 24 h5" stroke="#6c757d" stroke-width="3.4" stroke-linecap="round"/><circle cx="16" cy="33" r="1.7" fill="#495057"/><circle cx="24" cy="36" r="1.7" fill="#495057"/><circle cx="32" cy="33" r="1.7" fill="#495057"/>'+greensAt(17,15,0.8)+'<circle cx="32" cy="16" r="7" fill="#e63946" '+OL+'/><path d="M32 9 q2 -4 6 -4" fill="none" stroke="#38b000" stroke-width="2.4" stroke-linecap="round"/>',
+  chefWok:personAt(17,22,1,"#ffffff")+'<path d="M9 10 a8 7 0 0 1 16 0z" fill="#ffffff" '+OL+'/><rect x="9" y="10" width="16" height="4" fill="#e9ecef" '+OL+'/><path d="M25 32 h20 a10 8 0 0 1 -20 0z" fill="#343a40" '+OL+'/><path d="M45 32 l4 -4" stroke="#343a40" stroke-width="3.6" stroke-linecap="round"/>'+greensAt(35,25,0.55)+'<path d="M29 42 q3 -4 6 0 q3 4 6 0" fill="none" stroke="#e85d04" stroke-width="2.8" stroke-linecap="round"/>',
+  teddy:'<circle cx="13" cy="12" r="7" fill="#bc8a5f" '+OL+'/><circle cx="35" cy="12" r="7" fill="#bc8a5f" '+OL+'/><circle cx="13" cy="12" r="3" fill="#e6ccb2"/><circle cx="35" cy="12" r="3" fill="#e6ccb2"/><circle cx="24" cy="19" r="12" fill="#dda15e" '+OL+'/><ellipse cx="24" cy="24" rx="6" ry="4.6" fill="#ffe8c2" '+OL+'/><circle cx="19" cy="17" r="1.7" fill="#343a40"/><circle cx="29" cy="17" r="1.7" fill="#343a40"/><circle cx="24" cy="22" r="1.8" fill="#343a40"/><ellipse cx="24" cy="38" rx="11" ry="8" fill="#dda15e" '+OL+'/><ellipse cx="24" cy="38" rx="6" ry="5" fill="#ffe8c2"/>',
+  kidsBalloon:personAt(15,30,0.9,"#4361ee")+personAt(33,30,0.9,"#ff5d8f")+'<ellipse cx="37" cy="11" rx="8" ry="10" fill="#e63946" '+OL+'/><path d="M37 21 q-4 6 0 10" fill="none" stroke="#7c2d12" stroke-width="2"/><path d="M32 7 q3 -3 6 -1" fill="none" stroke="#ffc8dd" stroke-width="2.4" stroke-linecap="round"/>',
+  moonBlocks:'<path d="M7 10 a16 16 0 0 0 22 24 a19 19 0 0 1 -22 -24z" fill="#d90429" '+OL+'/><path d="M41 14 a15 15 0 0 1 -4 27 a18 18 0 0 0 4 -27z" fill="#e63946" '+OL+'/><path d="M12 15 a12 12 0 0 0 13 15" fill="none" stroke="#ffb703" stroke-width="2.4" stroke-linecap="round"/>',
+  fortuneSticks:'<path d="M14 22 h20 l-3 23 H17z" fill="#9d0208" '+OL+'/><rect x="12" y="18" width="24" height="7" rx="3" fill="#ffb703" '+OL+'/><path d="M18 18 L13 5 M24 18 V3 M30 18 L36 6" stroke="#dda15e" stroke-width="3.4" stroke-linecap="round"/><circle cx="24" cy="34" r="6" fill="#ffb703" '+OL+'/>'+tx(24,38,"籤",9,"#9d0208"),
+  fortunePaper:'<path d="M14 3 h20 v42 H14z" fill="#fff3d6" '+OL+'/><path d="M14 3 q10 6 20 0 M14 45 q10 -6 20 0" fill="none" stroke="#e0a458" stroke-width="2.4"/>'+tx(24,20,"籤",15,"#9d0208")+'<path d="M19 27 h10 M19 33 h10 M20 39 h8" stroke="#b08968" stroke-width="2.4" stroke-linecap="round"/>',
+  formPen:'<rect x="10" y="4" width="27" height="40" rx="3" fill="#ffffff" '+OL+'/><rect x="17" y="2" width="13" height="7" rx="3" fill="#adb5bd" '+OL+'/><path d="M16 16 h15 M16 23 h15 M16 30 h9" stroke="#adb5bd" stroke-width="2.6" stroke-linecap="round"/><path d="M16 37 l3 3 6 -7" fill="none" stroke="#38b000" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/><path d="M36 30 L45 21 l4 4 L40 34 l-6 2z" fill="#ffb703" '+OL+'/>',
+  lightLamp:'<path d="M24 44 V30 M14 44 h20" stroke="#7f4f24" stroke-width="3.4" stroke-linecap="round"/><path d="M13 30 h22 l-4 -18 H17z" fill="#e63946" '+OL+'/><ellipse cx="24" cy="21" rx="7" ry="8" fill="#ffd60a"/>'+tx(24,25,"光",10,"#9d0208")+'<path d="M8 12 l-4 -3 M40 12 l4 -3 M24 5 V1" stroke="#ffb703" stroke-width="2.8" stroke-linecap="round"/>',
+  snackStallQueue:'<path d="M24 8 h22 v6 H24z" fill="#e85d04" '+OL+'/><path d="M27 14 v20 M43 14 v20 M24 34 h22" stroke="#9c6644" stroke-width="3"/><circle cx="35" cy="26" r="6" fill="#dda15e" '+OL+'/>'+personAt(10,30,0.85,"#4361ee")+personAt(19,32,0.75,"#38b000"),
+  snackSausage:'<path d="M12 44 L27 25" stroke="#dda15e" stroke-width="3.6" stroke-linecap="round"/><rect x="20" y="3" width="15" height="27" rx="7.5" fill="#c1121f" '+OL+' transform="rotate(36 27 16)"/><path d="M22 10 q6 5 12 2 M19 18 q6 5 12 2" fill="none" stroke="#ffb703" stroke-width="2.6"/><circle cx="10" cy="14" r="5.4" fill="#ffffff" '+OL+'/><circle cx="16" cy="9" r="4.4" fill="#ffffff" '+OL+'/><path d="M10 9 v9 M16 5 v8" stroke="#d8bbd8" stroke-width="1.8"/>',
+  fruit:'<circle cx="20" cy="28" r="14" fill="#e63946" '+OL+'/><path d="M20 14 q1 -7 6 -9" fill="none" stroke="#5b3a29" stroke-width="2.8" stroke-linecap="round"/><path d="M22 10 q9 -6 13 -1 q-4 7 -13 1z" fill="#38b000" '+OL+'/><ellipse cx="15" cy="23" rx="4" ry="6" fill="#ff8fab" opacity=".8"/>'+orangeAt(36,34,9),
+  fruitSlices:'<path d="M8 30 a15 15 0 0 0 30 0z" fill="#e63946" '+OL+'/><path d="M12 30 a11 11 0 0 0 22 0z" fill="#fff3d6"/><path d="M23 30 L14 21 M23 30 V19 M23 30 L32 21" stroke="#e0a458" stroke-width="2.2"/><circle cx="36" cy="14" r="8" fill="#fb8500" '+OL+'/><path d="M36 7 v14 M29 14 h14" stroke="#ffe8c2" stroke-width="2.2"/>',
+  seedsPour:'<path d="M10 5 h20 l-4 17 H14z" fill="#ffb703" '+OL+'/><path d="M10 5 h20" stroke="#e85d04" stroke-width="4"/>'+seedAt(24,28,18,0.72)+seedAt(19,34,-24,0.72)+seedAt(29,35,42,0.72)+'<path d="M9 40 h30 a15 8 0 0 1 -30 0z" fill="#4361ee" '+OL+'/>',
+  snackTray:'<path d="M4 38 h40" stroke="#9c6644" stroke-width="4" stroke-linecap="round"/><path d="M8 38 a13 10 0 0 1 26 0z" fill="#ffffff" '+OL+'/>'+seedAt(16,30,-24,0.78)+seedAt(24,28,16,0.82)+seedAt(30,32,44,0.7)+'<circle cx="39" cy="31" r="6" fill="#ff5d8f" '+OL+'/><path d="M34 27 l-4 -4 M44 27 l4 -4" stroke="#ff8fab" stroke-width="2.6" stroke-linecap="round"/>',
+  tableClear:'<rect x="6" y="24" width="36" height="6" rx="2" fill="#9c6644" '+OL+'/><path d="M11 30 v13 M37 30 v13" stroke="#7f4f24" stroke-width="3.6" stroke-linecap="round"/>'+teaCupAt(15,17,0.72)+'<rect x="29" y="12" width="12" height="9" rx="3" fill="#ffd60a" '+OL+' transform="rotate(-12 35 16)"/><path d="M24 8 q5 -4 10 0" fill="none" stroke="#90caf9" stroke-width="2.4" stroke-linecap="round"/>',
+  chairs:'<g stroke="#7c2d12" stroke-width="2" stroke-linejoin="round"><path d="M8 12 h13 v16 H8z" fill="#e85d04"/><path d="M8 28 h16 v6 H8z" fill="#f48c06"/><path d="M10 34 v10 M21 34 v10" stroke="#7f4f24" stroke-width="3.4"/></g><g stroke="#7c2d12" stroke-width="2" stroke-linejoin="round"><path d="M28 12 h13 v16 H28z" fill="#4361ee"/><path d="M26 28 h16 v6 H26z" fill="#4cc9f0"/><path d="M29 34 v10 M39 34 v10" stroke="#7f4f24" stroke-width="3.4"/></g>',
+  suitcase:'<path d="M8 20 h32 v23 H8z" fill="#4361ee" '+OL+'/><path d="M8 20 L4 8 h18 l4 12 M40 20 l4 -12 H26 l-4 12" fill="#90caf9" '+OL+'/><path d="M17 20 q7 -9 14 0" fill="none" stroke="#343a40" stroke-width="3"/><rect x="15" y="27" width="18" height="11" rx="3" fill="#ff5d8f" '+OL+'/><path d="M24 27 v11" stroke="#ffffff" stroke-width="2.4"/>',
+  alarmClock:'<circle cx="24" cy="28" r="16" fill="#ffffff" '+OL+'/><path d="M13 15 a8 7 0 0 1 7 -8 l3 6z M35 15 a8 7 0 0 0 -7 -8 l-3 6z" fill="#ffb703" '+OL+'/><path d="M24 28 V19 M24 28 L31 32" stroke="#343a40" stroke-width="3.2" stroke-linecap="round"/><circle cx="24" cy="28" r="2.4" fill="#e63946"/><path d="M15 42 l-4 5 M33 42 l4 5" stroke="#343a40" stroke-width="3.2" stroke-linecap="round"/>',
+  deskSponge:'<rect x="5" y="26" width="38" height="6" rx="2" fill="#9c6644" '+OL+'/><path d="M10 32 v12 M38 32 v12 M10 38 h28" stroke="#7f4f24" stroke-width="3.2"/><rect x="25" y="14" width="16" height="10" rx="3" fill="#ffd60a" '+OL+' transform="rotate(-12 33 19)"/><rect x="8" y="15" width="13" height="10" rx="2" fill="#ffffff" '+OL+'/><path d="M11 19 h7 M11 22 h5" stroke="#adb5bd" stroke-width="2"/>',
+  computer:'<rect x="6" y="8" width="36" height="26" rx="4" fill="#343a40" '+OL+'/><rect x="10" y="12" width="28" height="18" rx="2" fill="#90caf9"/><path d="M24 34 v6 M15 43 h18" stroke="#343a40" stroke-width="3.4" stroke-linecap="round"/><circle cx="24" cy="21" r="6" fill="#ffffff" opacity=".9"/><path d="M24 17 v6" stroke="#38b000" stroke-width="3" stroke-linecap="round"/>',
+  tangyuan:tangyuanAt(24,25,1.05),
+  tangyuanPot:potAt(24,30,1,"#c1121f")+tangyuanAt(24,18,0.72)+'<path d="M13 9 q-3 -4 0 -6 M35 9 q3 -4 0 -6" fill="none" stroke="#adb5bd" stroke-width="2" stroke-linecap="round"/>',
+  tangyuanEat:bowlAt(20,32,1,'<ellipse cx="20" cy="30" rx="15" ry="4" fill="#ffe8c2"/>')+'<circle cx="33" cy="17" r="8" fill="#ffffff" '+OL+'/><path d="M28 23 L18 32" stroke="#9c6644" stroke-width="3.6" stroke-linecap="round"/><path d="M38 8 q6 3 4 9" fill="none" stroke="#e0a458" stroke-width="2.6" stroke-linecap="round"/>',
+  osmanthus:'<path d="M10 42 C16 28 24 16 38 7" fill="none" stroke="#5b3a29" stroke-width="3.4" stroke-linecap="round"/><path d="M18 29 q-11 -2 -13 -12 q11 0 13 12 M27 19 q0 -12 10 -15 q2 11 -10 15" fill="#38b000" '+OL+'/><g fill="#ffd60a" stroke="#e85d04" stroke-width="1.6"><circle cx="15" cy="20" r="4"/><circle cx="24" cy="13" r="4"/><circle cx="33" cy="18" r="4"/><circle cx="21" cy="26" r="3.6"/><circle cx="38" cy="9" r="3.6"/></g>',
+  osmanthusJar:'<path d="M15 16 h18 l3 27 H12z" fill="#ffe8c2" '+OL+'/><rect x="13" y="10" width="22" height="8" rx="3" fill="#e85d04" '+OL+'/><g fill="#ffd60a" stroke="#e85d04" stroke-width="1.5"><circle cx="19" cy="27" r="4"/><circle cx="28" cy="24" r="4"/><circle cx="24" cy="34" r="4"/><circle cx="32" cy="33" r="3.4"/></g><path d="M17 39 q7 -4 14 0" fill="none" stroke="#38b000" stroke-width="2.4" stroke-linecap="round"/>',
+  riddleThink:'<circle cx="20" cy="22" r="13" fill="#ffd9b3" '+OL+'/><path d="M8 19 a13 12 0 0 1 24 -3 l-4 5 H12z" fill="#5b3a29"/><circle cx="16" cy="23" r="1.6" fill="#343a40"/><circle cx="25" cy="23" r="1.6" fill="#343a40"/><path d="M16 30 q4 -2 8 0" fill="none" stroke="#343a40" stroke-width="2" stroke-linecap="round"/><circle cx="38" cy="12" r="9" fill="#ffd60a" '+OL+'/>'+tx(38,18,"?",15,"#9d0208")+'<path d="M12 44 q8 -8 16 0" fill="#4361ee" '+OL+'/>',
+  riddlePaper:'<path d="M13 5 h22 v34 H13z" fill="#fff3d6" '+OL+'/><path d="M13 5 h22 l-3 6 H16z" fill="#e63946"/>'+tx(24,27,"?",20,"#c1121f")+'<path d="M18 33 h12" stroke="#b08968" stroke-width="2.6" stroke-linecap="round"/><path d="M24 39 v6 M20 45 h8" stroke="#e85d04" stroke-width="2.6" stroke-linecap="round"/>',
+  riddleTag:'<path d="M24 3 v7" stroke="#7c2d12" stroke-width="2.6"/>'+lanternAt(24,17,0.62)+'<rect x="14" y="31" width="20" height="14" rx="3" fill="#fff3d6" '+OL+'/>'+tx(24,42,"?",13,"#c1121f"),
+  phone:phoneAt(24,24,1.08),
+  camera:'<rect x="5" y="15" width="38" height="27" rx="6" fill="#343a40" '+OL+'/><path d="M16 15 l4 -7 h9 l4 7" fill="#495057" '+OL+'/><circle cx="24" cy="28" r="9" fill="#90caf9" '+OL+'/><circle cx="24" cy="28" r="4.6" fill="#4361ee"/><circle cx="38" cy="20" r="2.4" fill="#ffd60a"/><path d="M9 20 h5" stroke="#ced4da" stroke-width="2.6" stroke-linecap="round"/>',
+  prizeGift:giftAt(21,28,0.95,"#9d4edd")+'<path d="M36 6 h9 v7 a5 5 0 0 1 -9 0z" fill="#ffd60a" '+OL+'/><path d="M36 8 q-6 0 -4 5 q1 4 5 3 M45 8 q6 0 4 5 q-1 4 -5 3" fill="none" stroke="#e9c46a" stroke-width="2.4"/><path d="M40.5 18 v5 M35 26 h11" stroke="#e9c46a" stroke-width="3" stroke-linecap="round"/>',
+  sleepyCoffee:teaCupAt(24,30,1)+'<path d="M35 6 a9 9 0 1 0 7 13 a11 11 0 0 1 -7 -13z" fill="#ffd60a" '+OL+'/>',
+  fruitPlate:'<ellipse cx="24" cy="35" rx="20" ry="8" fill="#ffffff" '+OL+'/>'+orangeAt(15,27,9)+'<circle cx="32" cy="26" r="9" fill="#e63946" '+OL+'/><path d="M32 17 q2 -5 7 -5" fill="none" stroke="#38b000" stroke-width="2.4" stroke-linecap="round"/>',
+};
+
+/* 動作小徽章：右下角圓徽，物品本身保持完整可辨 */
+function badgeCircle(inner,bg){
+  return '<circle cx="37" cy="37" r="10.5" fill="'+(bg||"#ffffff")+'" stroke="#7c2d12" stroke-width="2"/>'+inner;
+}
+const BADGES = {
+  pick:badgeCircle('<circle cx="35" cy="35" r="5.2" fill="#caf0f8" stroke="#0369a1" stroke-width="2.6"/><path d="M39 39 L44.5 44.5" stroke="#0369a1" stroke-width="3.4" stroke-linecap="round"/>'),
+  buy:badgeCircle(tx(37,42.5,"$",15,"#92400e"),"#fde047"),
+  take:badgeCircle('<path d="M37 43 V32 M32.5 36.5 L37 32 L41.5 36.5" fill="none" stroke="#ffffff" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round"/><path d="M32 44.5 h10" stroke="#ffffff" stroke-width="2.6" stroke-linecap="round"/>',"#0d9488"),
+  paste:badgeCircle('<circle cx="34.5" cy="34.5" r="4.6" fill="#e63946" stroke="#7c2d12" stroke-width="1.8"/><path d="M37.5 37.5 L43 43" stroke="#495057" stroke-width="2.8" stroke-linecap="round"/>',"#ffe5ec"),
+  cut:badgeCircle('<path d="M32 31 q9 1 11 9 l-8 2 q-3 -6 -3 -11z" fill="#e9ecef" stroke="#7c2d12" stroke-width="1.8"/><path d="M33 33 L29 28" stroke="#7f4f24" stroke-width="3.4" stroke-linecap="round"/>',"#e0e7ff"),
+  wash:badgeCircle('<path d="M33 30 q4 6 0 9 q-4 -3 0 -9 M41 32 q3.4 5 0 7.6 q-3.4 -2.6 0 -7.6" fill="#4cc9f0" stroke="#0369a1" stroke-width="1.6"/>',"#e0fbfc"),
+  flame:badgeCircle('<path d="M37 29 q6 6 3 11 q-2 4 -6 2 q-5 -3 -2 -9 q1 3 3 3 q-1 -4 2 -7z" fill="#fb8500" stroke="#9d0208" stroke-width="1.8"/>',"#fff3d6"),
+  steam:badgeCircle('<path d="M33 43 q-3 -4 0 -7 q3 -3 0 -7 M41 43 q-3 -4 0 -7 q3 -3 0 -7" fill="none" stroke="#6c757d" stroke-width="2.6" stroke-linecap="round"/>',"#f1f3f5"),
+  check:badgeCircle('<path d="M31.5 37.5 l4 4 7.5 -9" fill="none" stroke="#ffffff" stroke-width="3.6" stroke-linecap="round" stroke-linejoin="round"/>',"#38b000"),
+  plus:badgeCircle('<path d="M37 31.5 v11 M31.5 37 h11" stroke="#ffffff" stroke-width="3.8" stroke-linecap="round"/>',"#e63946"),
+  arrowR:badgeCircle('<path d="M31.5 37 h10 M37.5 32.5 L42 37 l-4.5 4.5" fill="none" stroke="#ffffff" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round"/>',"#e85d04"),
+  arrowDown:badgeCircle('<path d="M37 31.5 v10 M32.5 37.5 L37 42 l4.5 -4.5" fill="none" stroke="#ffffff" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round"/>',"#38b000"),
+  heart:badgeCircle('<path d="M37 43 q-8 -5.4 -6 -11 q1.4 -3.6 6 -1.4 q4.6 -2.2 6 1.4 q2 5.6 -6 11z" fill="#ff5d8f" stroke="#9d0208" stroke-width="1.8"/>',"#ffe5ec"),
+  shield:badgeCircle('<path d="M37 29.5 l6 2.4 v5 q0 6 -6 8.6 q-6 -2.6 -6 -8.6 v-5z" fill="#4361ee" stroke="#ffffff" stroke-width="1.8"/><path d="M34 37 l2.2 2.2 4 -4.4" fill="none" stroke="#ffffff" stroke-width="2.2" stroke-linecap="round"/>',"#e0e7ff"),
+  sort:badgeCircle('<path d="M33 31 v9 M29.5 36.5 L33 40 l3.5 -3.5 M41 43 v-9 M37.5 37.5 L41 34 l3.5 3.5" fill="none" stroke="#ffffff" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round"/>',"#7b2cbf"),
+  move:badgeCircle('<path d="M37 30 v14 M30 37 h14 M34 33 l3 -3 3 3 M34 41 l3 3 3 -3 M33 34 l-3 3 3 3 M41 34 l3 3 -3 3" fill="none" stroke="#ffffff" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/>',"#4361ee"),
+  pen:badgeCircle('<path d="M32 42 l1 -5 L41 29 l3.4 3.4 L36.4 40.4z" fill="#ffb703" stroke="#7c2d12" stroke-width="1.8"/><path d="M39 31 l3.4 3.4" stroke="#7c2d12" stroke-width="1.8"/>',"#fff3d6"),
+  eye:badgeCircle('<path d="M29 37 q8 -8 16 0 q-8 8 -16 0z" fill="#ffffff" stroke="#343a40" stroke-width="2"/><circle cx="37" cy="37" r="3.2" fill="#343a40"/>',"#e0fbfc"),
+  bulb:badgeCircle('<circle cx="37" cy="35" r="5.4" fill="#ffd60a" stroke="#e85d04" stroke-width="1.8"/><path d="M34.5 41.5 h5 M35.5 44.5 h3" stroke="#495057" stroke-width="2.4" stroke-linecap="round"/>',"#fff3d6"),
+  count:badgeCircle(tx(37,41.5,"123",10,"#ffffff"),"#4361ee"),
+  power:badgeCircle('<path d="M37 31 v7" stroke="#ffffff" stroke-width="3.2" stroke-linecap="round"/><path d="M32.5 34 a6.4 6.4 0 1 0 9 0" fill="none" stroke="#ffffff" stroke-width="2.8" stroke-linecap="round"/>',"#38b000"),
+  sparkle:badgeCircle('<path d="M37 29.5 l2 5.5 5.5 2 -5.5 2 -2 5.5 -2 -5.5 -5.5 -2 5.5 -2z" fill="#ffd60a" stroke="#e85d04" stroke-width="1.6"/>',"#fff3d6"),
+  spoon:badgeCircle('<ellipse cx="34.5" cy="33.5" rx="3.6" ry="4.6" fill="#e9ecef" stroke="#6c757d" stroke-width="1.8" transform="rotate(-32 34.5 33.5)"/><path d="M37 37 L42.5 43" stroke="#6c757d" stroke-width="2.8" stroke-linecap="round"/>',"#f1f3f5")
+};
+
+/* 步驟 → [插圖, 徽章]（徽章可省略，插圖本身已含動作） */
+const STEP_ICON = {
+  pickCake:["cake","pick"], buyCake:["cake","buy"],
+  pickOrange:["orange","pick"], buyOrange:["orange","buy"],
+  pickSeeds:["seeds","pick"], buySeeds:["seeds","buy"],
+  pickCouplet:["couplet","pick"], buyCouplet:["couplet","buy"],
+  pickMulletRoe:["roe","pick"], buyMulletRoe:["roe","buy"],
+  tasteJerky:["jerkyTaste"], buyJerky:["jerky","buy"],
+  pickCandy:["candy","pick"], buyCandy:["candy","buy"],
+  pickGift:["gift","pick"], buyGift:["gift","buy"],
+  guardWallet:["wallet","shield"], escapeCrowd:["crowdExit"],
+  weighPeanuts:["peanutScale"], buyPeanuts:["peanuts","buy"],
+  sweep:["broom"], mop:["mopBucket"],
+  wipeGlass:["windowGlass","sparkle"], wipeFrame:["windowFrame"],
+  sortOld:["oldBox","sort"], recycle:["recycleBin"],
+  sprayCleaner:["spray"], scrubStove:["stoveBrush"],
+  scrubBath:["toiletBrush"], wipeSink:["sinkSponge"],
+  cleanFridge:["fridge","sparkle"], tossExpired:["trashExpired"],
+  takeCouplet:["couplet","take"], pasteCouplet:["coupletDoor"],
+  takeWindowArt:["windowArt","take"], pasteWindowArt:["windowArtWindow"],
+  takeLantern:["lantern","take"], hangLantern:["lanternHang"],
+  takeDoorGod:["doorGod","take"], pasteDoorGod:["doorGodDoor"],
+  takeFu:["fu","take"], pasteFu:["fuDoor"],
+  moveKumquat:["kumquat","move"], placeKumquat:["kumquatPlace","check"],
+  soakMushroom:["mushroomBowl","wash"], cutBamboo:["bambooShoot","cut"],
+  grillRoe:["roeGrill"], cutRoe:["roeSlices","cut"],
+  washGreens:["greens","wash"], cutGreens:["greensBoard"],
+  blanchChicken:["chickenPot"], stewSoup:["soupPot"],
+  shredRadish:["radishGrater"], steamRadishCake:["radishCakeSteamer","steam"],
+  mixMarinade:["marinadeBowl","spoon"], braiseTofu:["tofuPot","flame"],
+  kneadDough:["dough"], rollSkin:["rollingSkin"],
+  chopCabbage:["cabbage","cut"], mixFilling:["fillingBowl"],
+  wrapDumpling:["dumplingWrap"], boilWater:["kettle"],
+  cookDumpling:["dumplingPot"], chopGarlic:["garlic","cut"],
+  mixSauce:["sauceDish","spoon"], scoopDumpling:["dumplingScoop"],
+  plateFood:["plateFood","check"],
+  orderDish:["orderDishPhone"], pickupDish:["bento","take"],
+  orderBuddha:["orderBuddhaPhone"], pickupBuddha:["buddhaPot","take"],
+  orderDuck:["orderDuckPhone"], pickupDuck:["duckPlate","take"],
+  takeNumber:["numberTicket","take"], queuePickup:["queueTray"],
+  takeCoolerBag:["coolerBag","take"], packDish:["dishBag"],
+  checkOrder:["receipt"], countDish:["dishStack","count"],
+  cookBuddha:["buddhaPot","flame"], serveTable:["serveTray"],
+  stirGreens:["wokGreens"], heatSoup:["soupPot","flame"],
+  ladleSoup:["ladleBowl"], steamFish:["fishPlate","steam"],
+  takeEnvelopeBag:["envelope","take"], stuffEnvelope:["envelopeStuff"],
+  giveEnvelope:["envelope","arrowR"], lineUp:["queueKids"],
+  sayBlessing:["blessingSpeech"], writeEnvelope:["envelope","pen"],
+  honorElders:["elders","heart"], queueBank:["bankQueue"],
+  exchangeNewBills:["billsFan","sparkle"], countEnvelope:["envelopeStack","count"],
+  refillEnvelopeBag:["envelopeStack","plus"], receiveEnvelope:["envelopeReceive"],
+  brewTea:["teapotPour"], serveSnack:["teaSnackTray"],
+  turnOnTV:["tv","power"], watchShow:["tvShow"],
+  takeFirecracker:["firecracker","take"], setFirecracker:["firecrackerExplode"],
+  goRooftop:["rooftop"], watchFireworks:["fireworks","eye"],
+  watchClock:["clock","eye"], countdown:["countdownClock"],
+  brewCoffee:["coffeePour"], drinkCoffee:["coffeeDrink"],
+  packGift:["giftPack"], carryGift:["giftBag","arrowR"],
+  sayCongrats:["congratsSpeech"], practiceBlessing:["practiceSpeech"],
+  takeNewClothes:["shirtHanger","take"], wearNewClothes:["shirtPerson"],
+  packOrange:["orangeBox"], takeIncense:["incense","take"],
+  pray:["pray"], getInCar:["carDoor"], nextHouse:["carHouse"],
+  checkNav:["navMap"], detour:["roadDetour"],
+  serveTea:["teaTrayServe"], findParking:["parkingSign","pick"],
+  parkCar:["carParked","check"], buySouvenir:["souvenir","buy"],
+  giveSouvenir:["souvenir","heart"], washVeg:["vegColander","wash"],
+  helpCook:["chefWok"], takeToy:["teddy","take"],
+  playKids:["kidsBalloon"], throwBlocks:["moonBlocks"],
+  drawFortune:["fortuneSticks","take"], explainFortune:["fortunePaper","eye"],
+  fillForm:["formPen"], lightLamp:["lightLamp","flame"],
+  queueSnack:["snackStallQueue"], eatSnack:["snackSausage"],
+  washFruit:["fruit","wash"], cutFruit:["fruitSlices","cut"],
+  pourSeeds:["seedsPour"], serveSnacks:["snackTray"],
+  clearTable:["tableClear"], arrangeChairs:["chairs","check"],
+  unpack:["suitcase"], setAlarm:["alarmClock","check"],
+  wipeDesk:["deskSponge"], turnOnComputer:["computer","power"],
+  pickTangyuan:["tangyuan","pick"], buyTangyuan:["tangyuan","buy"],
+  pickLantern:["lantern","pick"], buyLantern:["lantern","buy"],
+  thinkRiddle:["riddleThink"], writeRiddle:["riddlePaper","pen"],
+  pickOsmanthus:["osmanthus","pick"], buyOsmanthus:["osmanthusJar","buy"],
+  cookTangyuan:["tangyuanPot"], eatTangyuan:["tangyuanEat"],
+  carryLantern:["lanternCarry"], readRiddle:["riddleTag","eye"],
+  guessRiddle:["riddleTag","bulb"], findMainLantern:["mainLantern","pick"],
+  watchLanterns:["lanternsShow"], takePhone:["phone","take"],
+  photoCheckin:["camera","check"], claimPrize:["prizeGift"]
+};
+/* 需求卡主圖（與配方/按鈕同一套插圖，取最能代表需求的一張） */
+const NEED_ART = {
+  cakeNeed:"cake", orangeNeed:"orange", seedsNeed:"seeds", coupletNeed:"couplet",
+  floorNeed:"broom", windowNeed:"windowGlass", oldStuffNeed:"oldBox",
+  kitchenGrease:"stoveBrush", bathroomNeed:"toiletBrush", fridgeNeed:"fridge",
+  doorCouplet:"coupletDoor", windowArt:"windowArtWindow", lanternHang:"lanternHang",
+  doorGod:"doorGodDoor", fuUpside:"fuDoor", kumquatPlace:"kumquatPlace",
+  roeNeed:"roe", jerkyNeed:"jerky", candyNeed:"candy", giftNeed:"gift",
+  crowdNeed:"crowd", peanutNeed:"peanuts", buddhaPrep:"mushroomBowl",
+  roeSlice:"roeSlices", greensPrep:"greens", chickenSoupPrep:"soupPot",
+  radishCake:"radishCakeSteamer", braiseNeed:"tofuPot", doughNeed:"dough",
+  fillingNeed:"fillingBowl", wrapNeed:"dumplingWrap", boilNeed:"kettle",
+  sauceNeed:"sauceDish", plateDumpling:"plateFood", dishOrder:"bento",
+  buddhaOrder:"buddhaPot", duckOrder:"duckPlate", queueNeed:"numberTicket",
+  coolerNeed:"coolerBag", checkDishNeed:"receipt", buddhaServe:"buddhaPot",
+  roeServe:"roeSlices", greensServe:"wokGreens", soupServe:"ladleBowl",
+  fishServe:"fishPlate", dumplingCook:"dumplingPot", envelopeStuff:"envelopeStuff",
+  envelopeGive:"envelope", kidsLine:"queueKids", elderEnvelope:"elders",
+  newBills:"billsFan", envelopeCheck:"envelopeStack", teaSnack:"teaSnackTray",
+  tvShow:"tvShow", firecrackerNeed:"firecracker", fireworksNeed:"fireworks",
+  countdownNeed:"countdownClock", sleepyStayUp:"sleepyCoffee",
+  giftPack:"giftPack", visitNeed:"giftBag", blessingPractice:"practiceSpeech",
+  newClothes:"shirtPerson", orangeGift:"orangeBox", templePray:"pray",
+  nextHouseNeed:"carHouse", trafficNeed:"roadDetour", giftRestock:"gift",
+  envelopeRestock:"envelopeStack", elderTea:"teaTrayServe", kidsEnvelope:"envelopeReceive",
+  parkingNeed:"parkingSign", souvenirNeed:"souvenir", souvenirHome:"souvenir",
+  helpMom:"chefWok", kidsPlay:"kidsBalloon", trafficHome:"roadDetour",
+  parentsEnvelope:"elders", prayNeed:"pray", fortuneNeed:"fortuneSticks",
+  lampNeed:"lightLamp", templeSnack:"snackSausage", templeCrowd:"crowd",
+  guestTea:"teaTrayServe", fruitPlate:"fruitPlate", kidsRedEnvelope:"envelope",
+  snackServe:"snackTray", livingRoomTidy:"chairs", workEnvelope:"envelope",
+  workPray:"pray", workFirecracker:"firecrackerExplode", backToWork:"alarmClock",
+  deskTidy:"computer", tangyuanBuy:"tangyuan", lanternBuy:"lantern",
+  peanutTangyuan:"peanuts", riddlePrep:"riddleThink", osmanthusNeed:"osmanthus",
+  tangyuanCook:"tangyuanPot", lanternCarry:"lanternCarry", riddleGuess:"riddleTag",
+  lanternShow:"lanternsShow", festivalCrowd:"crowd", photoNeed:"camera",
+  homecomingSet:"souvenir", visitSet:"giftBag", springOutingSet:"pray",
+  fortuneSet:"fortuneSticks", guestSet:"teaTrayServe", envelopeSet:"envelope",
+  workSet:"firecrackerExplode", focusSet:"computer", lanternBuySet:"tangyuan",
+  riddlePrepSet:"riddleThink", tangyuanSet:"tangyuanPot",
+  lanternFestSet:"lanternCarry", riddleSet:"riddleTag"
+};
+function artSVG(artKey){
+  return '<svg viewBox="0 0 48 48" aria-hidden="true" focusable="false">'+(ART[artKey]||"")+'</svg>';
+}
+function stepIconSVG(stepId){
+  const def = STEP_ICON[stepId];
+  if(!def) return '<span>'+(STEPS[stepId] ? STEPS[stepId][1] : "")+'</span>';
+  const badge = def[1] ? (BADGES[def[1]]||"") : "";
+  const body = badge
+    ? '<g transform="translate(-1.5 -1.5) scale(0.94)">'+(ART[def[0]]||"")+'</g>'+badge
+    : (ART[def[0]]||"");
+  return '<svg viewBox="0 0 48 48" aria-hidden="true" focusable="false">'+body+'</svg>';
+}
+function needIconSVG(needId, firstStepId){
+  const key = NEED_ART[needId] || (STEP_ICON[firstStepId] && STEP_ICON[firstStepId][0]);
+  return key ? artSVG(key) : "";
+}
+/* 需求：[名稱, 圖示, [步驟...], 副標] */
+const NEEDS = {
+  cakeNeed:["年糕還沒買","🍰",["pickCake","buyCake"],"甜甜的才有年味"],
+  orangeNeed:["橘子要挑","🍊",["pickOrange","buyOrange"],"大吉大利挑大顆的"],
+  seedsNeed:["瓜子零食","🌻",["pickSeeds","buySeeds"],"嗑瓜子聊天必備"],
+  coupletNeed:["春聯要買","📜",["pickCouplet","buyCouplet"],"門口還空空的"],
+  floorNeed:["客廳地板","🧹",["sweep","mop"],"灰塵都跑出來了"],
+  windowNeed:["窗戶灰塵","🪟",["wipeGlass","wipeFrame"],"玻璃霧霧的"],
+  oldStuffNeed:["舊物整理","📦",["sortOld","recycle"],"斷捨離時間到"],
+  kitchenGrease:["廚房油污","🧴",["sprayCleaner","scrubStove"],"瓦斯爐黏黏的"],
+  bathroomNeed:["浴室水垢","🚿",["scrubBath","wipeSink"],"刷完亮晶晶"],
+  fridgeNeed:["冰箱整理","🧊",["cleanFridge","tossExpired"],"過期的快丟掉"],
+  doorCouplet:["大門春聯","🧧",["takeCouplet","pasteCouplet"],"貼正了才好看"],
+  windowArt:["窗花要貼","🌸",["takeWindowArt","pasteWindowArt"],"窗戶也要過年"],
+  lanternHang:["燈籠要掛","🏮",["takeLantern","hangLantern"],"門口亮起來"],
+  doorGod:["門神要貼","🚪",["takeDoorGod","pasteDoorGod"],"守護一整年"],
+  fuUpside:["福字倒貼","🔶",["takeFu","pasteFu"],"福到了、福到了"],
+  kumquatPlace:["金桔擺好","🪴",["moveKumquat","placeKumquat"],"大吉大利放門口"],
+  roeNeed:["烏魚子","🐟",["pickMulletRoe","buyMulletRoe"],"挑油亮的才好吃"],
+  jerkyNeed:["肉乾試吃","🥓",["tasteJerky","buyJerky"],"試吃完就想買"],
+  candyNeed:["糖果餅乾","🍬",["pickCandy","buyCandy"],"小孩最愛這一攤"],
+  giftNeed:["禮盒採買","🎁",["pickGift","buyGift"],"拜年不能空手"],
+  crowdNeed:["人潮推擠","👥",["guardWallet","escapeCrowd"],"錢包要顧好"],
+  peanutNeed:["花生瓜子","🥜",["weighPeanuts","buyPeanuts"],"秤一包慢慢嗑"],
+  buddhaPrep:["佛跳牆備料","🍄",["soakMushroom","cutBamboo"],"香菇先泡軟"],
+  roeSlice:["烏魚子切片","🔪",["grillRoe","cutRoe"],"烤香再切薄片"],
+  greensPrep:["長年菜","🥬",["washGreens","cutGreens"],"吃長年菜保長壽"],
+  chickenSoupPrep:["雞湯備料","🍲",["blanchChicken","stewSoup"],"湯要燉得濃"],
+  radishCake:["蘿蔔糕","🍮",["shredRadish","steamRadishCake"],"步步高升"],
+  braiseNeed:["滷味下鍋","🍢",["mixMarinade","braiseTofu"],"滷汁香噴噴"],
+  doughNeed:["麵團還沒和","🍞",["kneadDough","rollSkin"],"皮要擀得薄"],
+  fillingNeed:["餡料要拌","🥩",["chopCabbage","mixFilling"],"高麗菜切細一點"],
+  wrapNeed:["餃子要包","🥟",["rollSkin","wrapDumpling"],"包得像元寶"],
+  boilNeed:["水還沒滾","🫖",["boilWater","cookDumpling"],"餃子準備下鍋"],
+  sauceNeed:["沾醬沒調","🧂",["chopGarlic","mixSauce"],"蒜頭多一點"],
+  plateDumpling:["餃子出鍋","🍽️",["scoopDumpling","plateFood"],"熱騰騰上桌"],
+  dishOrder:["年菜訂單","🍱",["orderDish","pickupDish"],"訂好了要去拿"],
+  buddhaOrder:["佛跳牆","🍲",["orderBuddha","pickupBuddha"],"這鍋最搶手"],
+  duckOrder:["烤鴨","🦆",["orderDuck","pickupDuck"],"皮脆才好吃"],
+  queueNeed:["排隊取餐","🎟️",["takeNumber","queuePickup"],"號碼快到了"],
+  coolerNeed:["保溫袋","👜",["takeCoolerBag","packDish"],"年菜不能冷掉"],
+  checkDishNeed:["檢查菜色","🧾",["checkOrder","countDish"],"少一道的就糟了"],
+  buddhaServe:["佛跳牆上桌","🍲",["cookBuddha","serveTable"],"香味飄出來了"],
+  roeServe:["烏魚子擺盤","🐟",["cutRoe","plateFood"],"配蒜苗最好吃"],
+  greensServe:["長年菜上桌","🥬",["stirGreens","serveTable"],"一根吃到底"],
+  soupServe:["雞湯上桌","🍲",["heatSoup","ladleSoup"],"熱湯暖胃"],
+  fishServe:["全魚上桌","🐟",["steamFish","serveTable"],"年年有餘"],
+  dumplingCook:["餃子下鍋","🥟",["boilWater","cookDumpling"],"元寶下鍋囉"],
+  envelopeStuff:["紅包要裝","🧧",["takeEnvelopeBag","stuffEnvelope"],"金額別裝錯"],
+  envelopeGive:["紅包要發","👐",["stuffEnvelope","giveEnvelope"],"小孩排隊等著"],
+  kidsLine:["小孩排隊","🧍",["lineUp","sayBlessing"],"說吉祥話才有"],
+  elderEnvelope:["阿公阿嬤紅包","🙇",["writeEnvelope","honorElders"],"孝順要趁早"],
+  newBills:["新鈔要換","💸",["queueBank","exchangeNewBills"],"紅包要用新鈔"],
+  envelopeCheck:["檢查紅包","🔢",["countEnvelope","refillEnvelopeBag"],"別漏掉誰的"],
+  teaSnack:["守歲茶點","🍪",["brewTea","serveSnack"],"配電視慢慢吃"],
+  tvShow:["電視節目","📺",["turnOnTV","watchShow"],"除夕節目開始了"],
+  firecrackerNeed:["鞭炮要放","🧨",["takeFirecracker","setFirecracker"],"嚇走年獸"],
+  fireworksNeed:["煙火要看","🎆",["goRooftop","watchFireworks"],"頂樓視野最好"],
+  countdownNeed:["跨年倒數","🕛",["watchClock","countdown"],"三、二、一！"],
+  sleepyStayUp:["熬夜想睡","😴",["brewCoffee","drinkCoffee"],"守歲不能睡著"],
+  giftPack:["禮盒要帶","🎁",["packGift","carryGift"],"不能空手去"],
+  visitNeed:["拜年行程","🍊",["carryGift","sayCongrats"],"恭喜發財！"],
+  blessingPractice:["吉祥話練習","🗣️",["practiceBlessing","sayBlessing"],"先練順口一點"],
+  newClothes:["新衣穿好","👗",["takeNewClothes","wearNewClothes"],"新年穿新衣"],
+  orangeGift:["橘子禮盒","🍊",["pickOrange","packOrange"],"帶橘子討吉利"],
+  templePray:["廟裡拜拜","⛩️",["takeIncense","pray"],"求平安順利"],
+  nextHouseNeed:["趕下一家","🚗",["getInCar","nextHouse"],"還有三家要跑"],
+  trafficNeed:["路上塞車","🛣️",["checkNav","detour"],"小路比較快"],
+  giftRestock:["禮盒補貨","🎁",["pickGift","buyGift"],"禮盒快送完了"],
+  envelopeRestock:["紅包補充","🧧",["countEnvelope","stuffEnvelope"],"別發到不夠"],
+  elderTea:["親戚敬茶","🍵",["brewTea","serveTea"],"長輩先喝茶"],
+  kidsEnvelope:["小孩領紅包","🧧",["sayBlessing","receiveEnvelope"],"吉祥話說好說滿"],
+  parkingNeed:["停車位","🅿️",["findParking","parkCar"],"繞了兩圈了"],
+  souvenirNeed:["伴手禮","💝",["buySouvenir","giveSouvenir"],"不能空手進門"],
+  souvenirHome:["伴手禮要送","💝",["buySouvenir","giveSouvenir"],"媽媽最愛這家"],
+  helpMom:["幫媽媽下廚","🍳",["washVeg","helpCook"],"回娘家也要幫忙"],
+  kidsPlay:["小孩要玩","🎈",["takeToy","playKids"],"表哥表妹都來了"],
+  trafficHome:["路上塞車","🛣️",["checkNav","detour"],"回娘家的路最塞"],
+  parentsEnvelope:["紅包給爸媽","🧧",["stuffEnvelope","honorElders"],"孝順不能等"],
+  prayNeed:["拜拜祈福","⛩️",["takeIncense","pray"],"香火鼎盛"],
+  fortuneNeed:["求籤","🎋",["throwBlocks","drawFortune"],"心誠則靈"],
+  lampNeed:["點光明燈","🏮",["fillForm","lightLamp"],"保佑一整年"],
+  templeSnack:["廟口小吃","🌭",["queueSnack","eatSnack"],"香腸配蒜頭"],
+  templeCrowd:["人潮擠廟","👥",["guardWallet","escapeCrowd"],"擠也要擠進去"],
+  guestTea:["客人要招待","🍵",["brewTea","serveTea"],"熱茶先上"],
+  fruitPlate:["水果切盤","🍎",["washFruit","cutFruit"],"橘子蘋果都有"],
+  kidsRedEnvelope:["小孩紅包","🧧",["stuffEnvelope","giveEnvelope"],"小孩眼睛都亮了"],
+  snackServe:["零食上桌","🍪",["pourSeeds","serveSnacks"],"瓜子糖果備好"],
+  livingRoomTidy:["客廳整理","🛋️",["clearTable","arrangeChairs"],"椅子不夠坐"],
+  workEnvelope:["開工紅包","🧧",["stuffEnvelope","giveEnvelope"],"開工大吉"],
+  workPray:["開工拜拜","⛩️",["takeIncense","pray"],"生意興隆"],
+  workFirecracker:["開工鞭炮","🧨",["takeFirecracker","setFirecracker"],"炮聲迎開工"],
+  backToWork:["收心上班","⏰",["unpack","setAlarm"],"鬧鐘要調回來"],
+  deskTidy:["辦公桌整理","💻",["wipeDesk","turnOnComputer"],"年假結束了"],
+  tangyuanBuy:["湯圓要買","⚪",["pickTangyuan","buyTangyuan"],"芝麻花生都來"],
+  lanternBuy:["燈籠要買","🏮",["pickLantern","buyLantern"],"提燈籠逛燈會"],
+  peanutTangyuan:["花生湯圓","🥜",["weighPeanuts","buyPeanuts"],"花生要香"],
+  riddlePrep:["猜燈謎準備","🤔",["thinkRiddle","writeRiddle"],"謎題別太難"],
+  osmanthusNeed:["湯圓配料","🌼",["pickOsmanthus","buyOsmanthus"],"桂花香最對味"],
+  tangyuanCook:["湯圓要煮","🥣",["boilWater","cookTangyuan"],"圓圓滿滿"],
+  lanternCarry:["燈籠要提","🏮",["takeLantern","carryLantern"],"小心別燒到"],
+  riddleGuess:["猜燈謎","💡",["readRiddle","guessRiddle"],"猜對有獎品"],
+  lanternShow:["看花燈","🌟",["findMainLantern","watchLanterns"],"主燈最壯觀"],
+  festivalCrowd:["人潮擠燈會","👥",["guardWallet","escapeCrowd"],"手牽好別走散"],
+  photoNeed:["拍照打卡","📸",["takePhone","photoCheckin"],"發限動炫耀一下"]
+};
+/* 金色三步驟需求（13 關起） */
+const GOLDEN = {
+  homecomingSet:["回娘家全套","🏠",["buySouvenir","stuffEnvelope","honorElders"],"伴手禮紅包都備齊"],
+  visitSet:["拜年全套","🍊",["packGift","carryGift","sayCongrats"],"禮盒帶好說恭喜"],
+  springOutingSet:["走春全套","⛩️",["takeIncense","pray","lightLamp"],"拜拜點燈保平安"],
+  fortuneSet:["求籤全套","🎋",["throwBlocks","drawFortune","explainFortune"],"籤詩要看懂"],
+  guestSet:["待客全套","🍵",["brewTea","serveTea","serveSnacks"],"茶水零食都上"],
+  envelopeSet:["發紅包全套","🧧",["takeEnvelopeBag","stuffEnvelope","giveEnvelope"],"一個都不能少"],
+  workSet:["開工全套","🧨",["takeIncense","pray","setFirecracker"],"拜拜放炮迎開工"],
+  focusSet:["收心全套","💻",["unpack","setAlarm","turnOnComputer"],"年假真的結束了"],
+  lanternBuySet:["元宵採買全套","🏮",["pickTangyuan","buyTangyuan","buyLantern"],"湯圓燈籠都買齊"],
+  riddlePrepSet:["燈謎全套","🤔",["thinkRiddle","writeRiddle","hangLantern"],"謎題掛上燈籠"],
+  tangyuanSet:["元宵全套","🥣",["boilWater","cookTangyuan","eatTangyuan"],"煮好趁熱吃"],
+  lanternFestSet:["燈會全套","🏮",["takeLantern","carryLantern","watchLanterns"],"提燈籠看花燈"],
+  riddleSet:["燈謎全套","💡",["readRiddle","guessRiddle","claimPrize"],"猜對領獎品"]
+};
+const EVENTS = [
+  ["客人提前到！","門鈴響了，快去開門，點我處理","🔔"],
+  ["紅包袋不夠！","快去巷口買一包，點我處理","🧧"],
+  ["瓦斯沒了！","快打電話叫瓦斯，點我處理","🔥"],
+  ["路上大塞車！","快看導航繞小路，點我處理","🚗"],
+  ["鞭炮嚇到狗！","快去安撫一下，點我處理","🐶"],
+  ["春聯掉下來！","快拿膠帶補貼好，點我處理","📜"]
+];
+/* 關卡：name, target 目標需求數, spawn 出現間隔秒, max 同時上限, patience 耐心秒, pool 需求池, golden 金色池 */
+const LEVELS = [
+ {name:"採買年貨",target:10,spawn:0.5,max:1,patience:14,pool:["cakeNeed","orangeNeed","seedsNeed","coupletNeed"],face:"🛒",role:"採買中",closing:"年貨買齊了，錢包瘦了，心先胖起來。"},
+ {name:"大掃除",target:12,spawn:2.6,max:2,patience:12,pool:["floorNeed","windowNeed","oldStuffNeed","kitchenGrease","bathroomNeed","fridgeNeed"],face:"🧹",role:"大掃除中",closing:"家裡亮晶晶，灰塵也跟著去年一起打包了。"},
+ {name:"貼春聯掛燈籠",target:14,spawn:2.2,max:2,patience:11,pool:["doorCouplet","windowArt","lanternHang","doorGod","fuUpside","kumquatPlace"],face:"🏮",role:"貼春聯中",closing:"春聯貼正了，福氣應該找得到門。"},
+ {name:"年貨大街",target:16,spawn:2.0,max:3,patience:11,pool:["roeNeed","jerkyNeed","candyNeed","giftNeed","crowdNeed","peanutNeed"],face:"🧨",role:"年貨大街",closing:"人擠人擠完，年味也擠進袋子裡了。"},
+ {name:"廚房備菜",target:18,spawn:1.9,max:3,patience:10.5,pool:["buddhaPrep","roeSlice","greensPrep","chickenSoupPrep","radishCake","braiseNeed"],face:"🍲",role:"廚房備菜",closing:"備菜備到手軟，圍爐那天你就是大廚。"},
+ {name:"包餃子大會",target:20,spawn:1.8,max:3,patience:10,pool:["doughNeed","fillingNeed","wrapNeed","boilNeed","sauceNeed","plateDumpling"],face:"🥟",role:"包餃子中",closing:"餃子包得歪沒關係，煮熟都是元寶。"},
+ {name:"訂年菜取餐",target:20,spawn:1.7,max:3,patience:10,pool:["dishOrder","buddhaOrder","duckOrder","queueNeed","coolerNeed","checkDishNeed"],face:"🍱",role:"取年菜中",closing:"年菜取回來了，今年不用跟瓦斯爐拚命。"},
+ {name:"除夕圍爐",target:22,spawn:1.65,max:3,patience:9.5,pool:["buddhaServe","roeServe","greensServe","soupServe","fishServe","dumplingCook"],face:"🥘",role:"除夕圍爐",closing:"一家人圍著一桌菜，就是最好的年。"},
+ {name:"發紅包",target:22,spawn:1.6,max:3,patience:9.5,pool:["envelopeStuff","envelopeGive","kidsLine","elderEnvelope","newBills","envelopeCheck"],face:"🧧",role:"發紅包中",closing:"紅包發出去了，小孩的笑聲比鞭炮還響。"},
+ {name:"守歲跨年",target:22,spawn:1.55,max:3,patience:9,pool:["teaSnack","tvShow","firecrackerNeed","fireworksNeed","countdownNeed","sleepyStayUp"],face:"🎆",role:"守歲中",closing:"守歲守到眼皮打架，新年還是被你等到了。"},
+ {name:"初一拜年",target:26,spawn:1.45,max:4,patience:9,pool:["giftPack","visitNeed","blessingPractice","newClothes","orangeGift","templePray"],face:"🍊",role:"拜年中",closing:"恭喜話說了一整天，嘴巴都變甜了。"},
+ {name:"拜年趕場",target:30,spawn:1.3,max:4,patience:8.5,pool:["nextHouseNeed","trafficNeed","giftRestock","envelopeRestock","elderTea","kidsEnvelope","parkingNeed","souvenirNeed"],face:"🚗",role:"趕場中",closing:"趕完這一家還有下一家，你是拜年界的快遞。"},
+ {name:"回娘家",target:24,spawn:1.5,max:4,patience:10,pool:["souvenirHome","helpMom","kidsPlay","trafficHome","parentsEnvelope"],golden:["homecomingSet","visitSet"],face:"🏠",role:"回娘家",closing:"回娘家吃飽喝足，媽媽的菜永遠多一碗。"},
+ {name:"廟裡走春",target:24,spawn:1.45,max:4,patience:9.5,pool:["prayNeed","fortuneNeed","lampNeed","templeSnack","templeCrowd"],golden:["springOutingSet","fortuneSet"],face:"⛩️",role:"走春中",closing:"香上了、籤求了，今年就順順地過。"},
+ {name:"親戚來訪",target:26,spawn:1.4,max:4,patience:9,pool:["guestTea","fruitPlate","kidsRedEnvelope","snackServe","livingRoomTidy"],golden:["guestSet","envelopeSet"],face:"🍵",role:"招待客人",closing:"客人吃飽喝足，你的瓜子也嗑完了。"},
+ {name:"開工準備",target:26,spawn:1.35,max:4,patience:9,pool:["workEnvelope","workPray","workFirecracker","backToWork","deskTidy"],golden:["workSet","focusSet"],face:"💼",role:"開工準備",closing:"開工紅包領了，心也慢慢收回來了。"},
+ {name:"元宵採買",target:28,spawn:1.3,max:4,patience:8.5,pool:["tangyuanBuy","lanternBuy","peanutTangyuan","riddlePrep","osmanthusNeed"],golden:["lanternBuySet","riddlePrepSet"],face:"🛍️",role:"元宵採買",closing:"湯圓買好了，元宵的甜先預訂起來。"},
+ {name:"元宵燈會",target:30,spawn:1.2,max:4,patience:8.5,pool:["tangyuanCook","lanternCarry","riddleGuess","lanternShow","festivalCrowd","photoNeed"],golden:["tangyuanSet","lanternFestSet","riddleSet"],face:"🏮",role:"元宵燈會",closing:"花燈看完、湯圓吃完，這個年圓滿落幕。"}
+];
+const CHAPTERS = [[1,6,"第一章・年前準備"],[7,12,"第二章・除夕迎新"],[13,18,"第三章・走春到元宵"]];
+
+/* ================= 存檔 ================= */
+const SAVE_KEY = "newYearBusy.v1";
+let save = {unlocked:1, results:{}, sound:true};
+try{
+  const raw = localStorage.getItem(SAVE_KEY);
+  if(raw){ const p = JSON.parse(raw); if(p && typeof p==="object") save = Object.assign(save,p); }
+}catch(e){}
+function persist(){ try{ localStorage.setItem(SAVE_KEY, JSON.stringify(save)); }catch(e){} }
+function fmtTime(ms){
+  if(ms==null || !isFinite(ms)) return "--";
+  const s = ms/1000, m = Math.floor(s/60), sec = (s%60).toFixed(1).padStart(4,"0");
+  return m + ":" + sec;
+}
+
+/* ================= 音效 ================= */
+let audioCtx = null;
+function beep(freq, dur, type, vol){
+  if(!save.sound) return;
+  try{
+    if(!audioCtx) audioCtx = new (window.AudioContext||window.webkitAudioContext)();
+    if(audioCtx.state==="suspended") audioCtx.resume();
+    const o = audioCtx.createOscillator(), g = audioCtx.createGain();
+    o.type = type||"sine"; o.frequency.value = freq;
+    g.gain.setValueAtTime(vol||0.12, audioCtx.currentTime);
+    g.gain.exponentialRampToValueAtTime(0.001, audioCtx.currentTime + (dur||0.12));
+    o.connect(g); g.connect(audioCtx.destination);
+    o.start(); o.stop(audioCtx.currentTime + (dur||0.12));
+  }catch(e){}
+}
+const sfx = {
+  step:()=>beep(660,0.08,"sine",0.10),
+  done:()=>{beep(880,0.1,"sine",0.12); setTimeout(()=>beep(1174,0.14,"sine",0.12),70);},
+  golden:()=>{[784,988,1174,1568].forEach((f,i)=>setTimeout(()=>beep(f,0.13,"triangle",0.13),i*70));},
+  error:()=>beep(196,0.18,"square",0.06),
+  hurt:()=>beep(262,0.25,"sawtooth",0.07),
+  event:()=>{beep(1046,0.1,"square",0.07); setTimeout(()=>beep(1046,0.1,"square",0.07),130);},
+  rescue:()=>{[523,659,784].forEach((f,i)=>setTimeout(()=>beep(f,0.16,"triangle",0.12),i*90));},
+  win:()=>{[523,659,784,1046].forEach((f,i)=>setTimeout(()=>beep(f,0.2,"triangle",0.13),i*120));}
+};
+
+/* ================= 首頁地圖 ================= */
+const $ = id => document.getElementById(id);
+function showScreen(id){
+  document.querySelectorAll(".screen").forEach(s=>s.classList.toggle("active", s.id===id));
+}
+function renderHome(){
+  const map = $("map"); map.innerHTML = "";
+  CHAPTERS.forEach(([from,to,title])=>{
+    const ch = document.createElement("div"); ch.className = "chapter";
+    const h = document.createElement("h2"); h.textContent = title; ch.appendChild(h);
+    const grid = document.createElement("div"); grid.className = "level-grid";
+    for(let lv=from; lv<=to; lv++){
+      const r = save.results[lv];
+      const locked = lv > save.unlocked;
+      const card = document.createElement("button");
+      card.className = "level-card" + (locked?" locked":"") + (lv===save.unlocked && !r ? " next":"");
+      const stars = r ? "★★★".slice(0,r.stars) + "☆☆☆".slice(0,3-r.stars) : "";
+      card.innerHTML =
+        '<span class="lv">第 ' + lv + ' 關' + (locked ? ' 🔒' : '') + '</span>' +
+        '<span class="nm">' + LEVELS[lv-1].name + '</span>' +
+        '<span class="stars">' + stars + '</span>' +
+        '<span class="rec">最佳分數 ' + (r ? r.score : "--") + '<br>最佳時間 ' + fmtTime(r ? r.bestTimeMs : null) + '</span>';
+      if(!locked) card.addEventListener("click", ()=>startLevel(lv));
+      grid.appendChild(card);
+    }
+    ch.appendChild(grid); map.appendChild(ch);
+  });
+  const nextLv = Math.min(save.unlocked, 18);
+  $("btn-continue").textContent = "繼續遊戲：第 " + nextLv + " 關・" + LEVELS[nextLv-1].name;
+  showScreen("home");
+}
+
+/* ================= 遊戲引擎 ================= */
+let G = null;         /* 本關狀態 */
+let rafId = null, lastTs = 0;
+let needSeq = 0;
+
+function levelSteps(lv){
+  const L = LEVELS[lv-1], set = [];
+  const add = id => { if(!set.includes(id)) set.push(id); };
+  L.pool.forEach(id => NEEDS[id][2].forEach(add));
+  (L.golden||[]).forEach(id => GOLDEN[id][2].forEach(add));
+  return set;
+}
+function recipesOf(lv){
+  const L = LEVELS[lv-1], out = [];
+  L.pool.forEach(id => out.push(NEEDS[id][2]));
+  (L.golden||[]).forEach(id => out.push(GOLDEN[id][2]));
+  return out;
+}
+function shuffled(arr, recipes, prev){
+  let best = null, bestScore = Infinity;
+  for(let t=0;t<40;t++){
+    const a = arr.slice();
+    for(let i=a.length-1;i>0;i--){ const j = Math.floor(Math.random()*(i+1)); [a[i],a[j]]=[a[j],a[i]]; }
+    if(prev && a.join()===prev.join()) continue;
+    let score = 0;
+    recipes.forEach(r=>{
+      for(let k=0;k<r.length-1;k++){
+        const i1 = a.indexOf(r[k]), i2 = a.indexOf(r[k+1]);
+        if(i2 === i1+1) score += 3;            /* 相鄰成序最不好 */
+        else if(Math.abs(i2-i1)===1) score += 1;
+      }
+    });
+    if(score < bestScore){ bestScore = score; best = a; if(score===0) break; }
+  }
+  return best || arr.slice();
+}
+
+function startLevel(lv){
+  const L = LEVELS[lv-1];
+  G = {
+    lv, L, needs:[], completed:0, spawned:0, score:0, combo:0, hearts:5,
+    elapsedMs:0, spawnTimer:0, paused:false, over:false,
+    buttonOrder:[], recipes:recipesOf(lv),
+    event:null, eventTimer: lv>=13 ? 9 : Infinity, eventTaught:false, rescueTaught:false,
+    freezeLeft:0, rescueCd:0, firstSpawnDone:false, toastTimer:0
+  };
+  G.buttonOrder = shuffled(levelSteps(lv), G.recipes, null);
+  $("g-title").textContent = "第 " + lv + " 關・" + L.name;
+  $("mascot-face").textContent = L.face;
+  $("mascot-label").textContent = L.role;
+  $("btn-sound").textContent = save.sound ? "🔊" : "🔇";
+  $("event-slot").className = lv>=13 ? "show" : "";
+  $("rescue").className = lv>=13 ? "show" : "";
+  setToast(lv===1 ? "教學：照配方順序，點亮起的按鈕！" :
+           lv===13 ? "教學：金色需求要照 1→2→3 順序點三個步驟！" :
+           "照配方順序點步驟喔！");
+  spawnNeed(lv===13);            /* 開局立即出現第一個需求（13 關為金色教學） */
+  G.firstSpawnDone = true;
+  G.spawnTimer = L.spawn;
+  showScreen("game");
+  renderAll();
+  lastTs = performance.now();
+  if(rafId) cancelAnimationFrame(rafId);
+  rafId = requestAnimationFrame(tick);
+}
+
+function spawnNeed(forceGolden){
+  const L = G.L;
+  const wantGolden = forceGolden || (L.golden && Math.random() < 0.25);
+  let def, defId, golden = false;
+  if(wantGolden && L.golden){
+    defId = L.golden[Math.floor(Math.random()*L.golden.length)];
+    def = GOLDEN[defId]; golden = true;
+  }else{
+    defId = L.pool[Math.floor(Math.random()*L.pool.length)];
+    def = NEEDS[defId];
+  }
+  const patience = L.patience * (golden ? 1.35 : 1) * (0.9 + Math.random()*0.25);
+  G.needs.push({
+    id:++needSeq, defId, name:def[0], icon:def[1], steps:def[2].slice(), sub:def[3],
+    progress:0, patience, patienceMax:patience, golden
+  });
+  G.spawned++;
+}
+
+function tick(ts){
+  if(!G) return;
+  const dt = Math.min(0.1, (ts - lastTs)/1000); lastTs = ts;
+  if(!G.paused && !G.over){
+    G.elapsedMs += dt*1000;
+    const frozen = G.freezeLeft > 0;
+    if(frozen) G.freezeLeft = Math.max(0, G.freezeLeft - dt);
+    if(G.rescueCd > 0) G.rescueCd = Math.max(0, G.rescueCd - dt);
+
+    /* 出現需求 */
+    const remaining = G.L.target - G.completed;
+    let spawned = false;
+    if(remaining > 0 && G.needs.length < Math.min(G.L.max, remaining)){
+      if(G.lv === 1){
+        if(G.needs.length === 0){
+          G.spawnTimer -= dt;
+          if(G.spawnTimer <= 0){ spawnNeed(false); spawned = true; }
+        }
+      }else if(!G.firstSpawnDone){
+        spawnNeed(G.lv===13);           /* 13 關開局金色教學 */
+        spawned = true;
+        G.firstSpawnDone = true;
+        G.spawnTimer = G.L.spawn;
+      }else{
+        G.spawnTimer -= dt;
+        if(G.spawnTimer <= 0){
+          /* 第 2 關：偶爾才同時兩個 */
+          if(G.lv===2 && G.needs.length>=1 && Math.random()<0.55){
+            G.spawnTimer = G.L.spawn * 0.7;
+          }else{
+            spawnNeed(false);
+            spawned = true;
+            G.spawnTimer = G.L.spawn * (0.85 + Math.random()*0.4);
+          }
+        }
+      }
+    }
+    /* 新需求必須立刻進 DOM，否則耐心在跑、畫面卻看不到卡（renderDynamic 只更新既有耐心條）。
+       只重建需求卡區，不重建按鈕、不改 toast、不觸發洗牌，避免打斷點擊。 */
+    if(spawned) renderNeeds();
+
+    /* 耐心倒數 */
+    if(!frozen){
+      let expired = null;
+      G.needs.forEach(n=>{ n.patience -= dt; if(n.patience<=0 && !expired) expired = n; });
+      if(expired) expireNeed(expired);
+    }
+
+    /* 突發事件 */
+    if(G.lv >= 13 && !G.over){
+      if(G.event){
+        if(!frozen){
+          G.event.left -= dt;
+          if(G.event.left <= 0) missEvent();
+        }
+      }else{
+        G.eventTimer -= dt;
+        if(G.eventTimer <= 0) startEvent();
+      }
+    }
+    renderDynamic();
+  }
+  rafId = requestAnimationFrame(tick);
+}
+
+function expireNeed(n){
+  G.needs = G.needs.filter(x=>x!==n);
+  G.hearts--; G.combo = 0;
+  sfx.hurt();
+  setToast("「" + n.name + "」等太久了，少了一個紅包 🧧");
+  mascotReact("😭");
+  if(G.lv===1) G.spawnTimer = 0.5;
+  if(G.hearts<=0) return gameOver(false);
+  renderAll();
+}
+function mascotReact(face){
+  const el = $("mascot-face");
+  el.textContent = face; el.classList.add("pop");
+  setTimeout(()=>{ el.classList.remove("pop"); if(G) el.textContent = G.L.face; }, 650);
+}
+function setToast(msg){ $("toast").textContent = msg; }
+
+/* ================= 操作 ================= */
+function tapStep(stepId, btnEl){
+  if(!G || G.paused || G.over) return;
+  const candidates = G.needs.filter(n => n.steps[n.progress] === stepId);
+  if(candidates.length === 0){
+    G.combo = 0; sfx.error();
+    if(btnEl){ btnEl.classList.remove("shake"); void btnEl.offsetWidth; btnEl.classList.add("shake"); }
+    const later = G.needs.find(n => n.steps.indexOf(stepId) > n.progress);
+    if(later){
+      setToast("順序不對喔！「" + later.name + "」要先做「" + STEPS[later.steps[later.progress]][0] + "」");
+    }else{
+      setToast("現在沒有需求需要「" + STEPS[stepId][0] + "」，連擊中斷了");
+    }
+    renderDynamic(); return;
+  }
+  candidates.sort((a,b)=> (a.patience/a.patienceMax) - (b.patience/b.patienceMax));
+  const n = candidates[0];
+  n.progress++;
+  if(n.progress < n.steps.length){
+    sfx.step();
+    setToast("「" + n.name + "」" + n.progress + "/" + n.steps.length + "，接著做「" + STEPS[n.steps[n.progress]][0] + "」");
+    renderAll(); return;
+  }
+  /* 完成需求 */
+  G.needs = G.needs.filter(x=>x!==n);
+  G.completed++; G.combo++;
+  const base = n.golden ? 200 : 100;
+  const gained = base + Math.min(50, (G.combo-1)*5);
+  G.score += gained;
+  if(n.golden){ sfx.golden(); mascotReact("🥳"); }
+  else { sfx.done(); mascotReact("😊"); }
+  setToast("完成「" + n.name + "」+" + gained + " 分" + (G.combo>=3 ? "，連擊 x" + G.combo + "！" : ""));
+  if(G.lv===1) G.spawnTimer = 0.5;
+  /* 洗牌（完成一個需求後） */
+  G.buttonOrder = shuffled(G.buttonOrder, G.recipes, G.buttonOrder);
+  if(G.completed >= G.L.target){ renderAll(); return gameOver(true); }
+  renderAll(true);
+}
+
+function startEvent(){
+  const ev = EVENTS[Math.floor(Math.random()*EVENTS.length)];
+  G.event = {title:ev[0], sub:ev[1], icon:ev[2], left:5, max:5};
+  sfx.event();
+  if(!G.eventTaught){
+    G.eventTaught = true;
+    setToast("教學：突發事件出現了！限時點紅色橫幅處理，+80 分");
+  }
+  renderEvent();
+}
+function tapEvent(){
+  if(!G || !G.event || G.paused || G.over) return;
+  G.score += 80; G.combo++;
+  sfx.done(); mascotReact("😊");
+  setToast("突發事件處理好了 +80 分！");
+  G.event = null;
+  G.eventTimer = 11 + Math.random()*7;
+  renderAll();
+}
+function missEvent(){
+  const title = G.event.title;
+  G.event = null;
+  G.eventTimer = 11 + Math.random()*7;
+  G.hearts--; G.combo = 0;
+  sfx.hurt(); mascotReact("😭");
+  setToast("「" + title + "」沒處理到，少了一個紅包 🧧");
+  if(G.hearts<=0) return gameOver(false);
+  renderAll();
+}
+function tapRescue(){
+  if(!G || G.paused || G.over || G.rescueCd>0 || G.freezeLeft>0) return;
+  G.freezeLeft = 4; G.rescueCd = 22;
+  sfx.rescue(); mascotReact("😌");
+  setToast("家人來幫忙了！所有耐心條凍結 4 秒，快趁現在處理需求！");
+  renderDynamic();
+}
+
+function gameOver(won){
+  G.over = true;
+  const lv = G.lv, timeMs = Math.round(G.elapsedMs);
+  let newRecord = false;
+  if(won){
+    sfx.win();
+    const stars = G.hearts>=4 ? 3 : (G.hearts>=2 ? 2 : 1);
+    const prev = save.results[lv];
+    if(!prev || prev.bestTimeMs==null || timeMs < prev.bestTimeMs) newRecord = true;
+    save.results[lv] = {
+      stars: Math.max(stars, prev ? prev.stars : 0),
+      score: Math.max(G.score, prev ? prev.score : 0),
+      bestTimeMs: prev && prev.bestTimeMs!=null ? Math.min(prev.bestTimeMs, timeMs) : timeMs
+    };
+    if(lv >= save.unlocked && lv < 18) save.unlocked = lv + 1;
+    persist();
+    $("result-title").textContent = "🎉 第 " + lv + " 關過關！";
+    $("result-stars").textContent = "★★★".slice(0,stars) + "☆☆☆".slice(0,3-stars);
+    $("result-record").innerHTML = newRecord ? '<span class="new-record">🏆 新紀錄！</span>' : "";
+    $("result-stats").innerHTML =
+      "分數 " + G.score + " 分<br>本次時間 " + fmtTime(timeMs) +
+      "　最佳時間 " + fmtTime(save.results[lv].bestTimeMs);
+    $("result-closing").textContent = G.L.closing;
+    $("btn-next").style.display = lv < 18 ? "" : "none";
+    $("btn-next").textContent = lv < 18 ? "下一關：第 " + (lv+1) + " 關・" + LEVELS[lv].name : "";
+  }else{
+    sfx.hurt();
+    $("result-title").textContent = "🧧 紅包發完了";
+    $("result-stars").textContent = "";
+    $("result-record").innerHTML = "";
+    $("result-stats").innerHTML =
+      "完成了 " + G.completed + " / " + G.L.target + " 個需求<br>分數 " + G.score + " 分　時間 " + fmtTime(timeMs);
+    $("result-closing").textContent = "沒關係，過年就是忙中出錯、笑著重來。深呼吸，再試一次。";
+    $("btn-next").style.display = "none";
+  }
+  $("result-overlay").classList.add("show");
+}
+
+/* ================= 渲染 ================= */
+function renderAll(shuffleAnim){
+  renderNeeds(); renderButtons(shuffleAnim); renderEvent(); renderDynamic();
+}
+function renderDynamic(){
+  if(!G) return;
+  $("timer").textContent = fmtTime(G.elapsedMs);
+  $("progress-text").textContent = G.completed + "/" + G.L.target;
+  $("progress-bar").style.width = (G.completed/G.L.target*100) + "%";
+  $("hearts").textContent = "🧧".repeat(Math.max(0,G.hearts)) + "🤍".repeat(Math.max(0,5-G.hearts));
+  $("score").textContent = G.score + " 分";
+  $("combo").textContent = G.combo>=2 ? "🔥 連擊 x" + G.combo : "";
+  /* 耐心條即時更新（不重建 DOM） */
+  G.needs.forEach(n=>{
+    const bar = document.querySelector('[data-patience="' + n.id + '"]');
+    if(bar){
+      const ratio = Math.max(0, n.patience/n.patienceMax);
+      bar.style.width = (ratio*100) + "%";
+      bar.classList.toggle("low", ratio < 0.35);
+      const card = bar.closest(".need");
+      if(card) card.classList.toggle("urgent", ratio < 0.25);
+    }
+  });
+  if(G.event){
+    const c = $("event-count");
+    if(c) c.textContent = Math.ceil(G.event.left) + " 秒";
+  }
+  const rescue = $("rescue");
+  if(G.lv>=13){
+    if(G.freezeLeft>0){
+      rescue.disabled = true; rescue.classList.add("frozen");
+      rescue.textContent = "❄️ 凍結中 " + Math.ceil(G.freezeLeft) + " 秒";
+    }else if(G.rescueCd>0){
+      rescue.disabled = true; rescue.classList.remove("frozen");
+      rescue.textContent = "🤝 幫忙冷卻 " + Math.ceil(G.rescueCd) + " 秒";
+    }else{
+      rescue.disabled = false; rescue.classList.remove("frozen");
+      rescue.textContent = "🤝 家人幫忙 可使用";
+      if(!G.rescueTaught && G.elapsedMs>3000){
+        G.rescueTaught = true;
+        setToast("教學：忙不過來時按「家人幫忙」，凍結耐心條 4 秒");
+      }
+    }
+  }
+}
+function renderEvent(){
+  const slot = $("event-slot");
+  if(G.lv < 13){ slot.innerHTML = ""; return; }
+  if(G.event){
+    slot.innerHTML = "";
+    const b = document.createElement("button");
+    b.id = "event-banner";
+    b.innerHTML = '<span class="ev-icon">' + G.event.icon + '</span>' +
+      '<span class="ev-text"><div class="ev-title">突發事件：' + G.event.title + '</div>' +
+      '<div class="ev-sub">' + G.event.sub + ' +80 分</div></span>' +
+      '<span id="event-count">' + Math.ceil(G.event.left) + ' 秒</span>';
+    b.addEventListener("click", tapEvent);
+    slot.appendChild(b);
+  }else{
+    slot.innerHTML = '<div id="event-empty">突發事件隨時會來…</div>';
+  }
+}
+function renderNeeds(){
+  const wrap = $("needs"); wrap.innerHTML = "";
+  /* 金色卡排前面跨整列，普通卡兩欄補位 */
+  const sorted = G.needs.slice().sort((a,b)=> (b.golden?1:0)-(a.golden?1:0));
+  /* 金色卡或 4 張卡時切緊湊版面，抵銷配方換行增加的卡片高度 */
+  $("game").classList.toggle("crowded", sorted.length>=4 || sorted.some(n=>n.golden));
+  sorted.forEach(n=>{
+    const card = document.createElement("div");
+    card.className = "need" + (n.golden ? " golden" : "");
+    /* 箭頭跟著下一個標籤包成一組，換行時一起換，不會孤零零留在行尾 */
+    const chips = n.steps.map((s,i)=>{
+      const cls = i < n.progress ? "done" : (i === n.progress ? "current" : "");
+      const mark = i < n.progress ? "✓ " : "";
+      const chip = '<span class="step-chip ' + cls + '">' + mark + stepIconSVG(s) + STEPS[s][0] + '</span>';
+      return i===0 ? chip : '<span class="recipe-item"><span class="arrow">→</span>' + chip + '</span>';
+    }).join('');
+    card.innerHTML =
+      (n.golden ? '<div class="golden-tag">✨ 金色需求・三步驟・雙倍高分</div>' : '') +
+      '<div class="need-top"><span class="need-icon">' + needIconSVG(n.defId, n.steps[0]) + '</span>' +
+      '<span class="need-name">' + n.name + '</span>' +
+      '<span class="need-prog">' + n.progress + "/" + n.steps.length + '</span></div>' +
+      '<div class="need-sub">' + n.sub + '</div>' +
+      '<div class="recipe">' + chips + '</div>' +
+      '<div class="patience"><div class="patience-bar" data-patience="' + n.id + '" style="width:' +
+        Math.max(0,n.patience/n.patienceMax*100) + '%"></div></div>';
+    wrap.appendChild(card);
+  });
+}
+function renderButtons(shuffleAnim){
+  const wrap = $("steps");
+  wrap.className = G.buttonOrder.length > 12 ? "cols5" : "cols4";
+  wrap.innerHTML = "";
+  /* 教學高亮：第 1 關與第 13 關開局，高亮最緊急需求的下一步 */
+  let hintStep = null;
+  if((G.lv===1 || G.lv===13) && G.completed===0 && G.needs.length>0){
+    const sorted = G.needs.slice().sort((a,b)=>a.patience-b.patience);
+    hintStep = sorted[0].steps[sorted[0].progress];
+  }
+  G.buttonOrder.forEach(stepId=>{
+    const b = document.createElement("button");
+    b.className = "step-btn" + (stepId===hintStep ? " hint" : "");
+    b.dataset.step = stepId;
+    b.innerHTML = (stepId===hintStep ? '<span class="hint-tag">點這裡</span>' : '') +
+      '<span class="si">' + stepIconSVG(stepId) + '</span><span class="sl">' + STEPS[stepId][0] + '</span>';
+    b.addEventListener("click", ()=>tapStep(stepId, b));
+    wrap.appendChild(b);
+  });
+  if(shuffleAnim){
+    wrap.classList.remove("shuffling"); void wrap.offsetWidth; wrap.classList.add("shuffling");
+    const prevToast = $("toast").textContent;
+    setToast(prevToast + "　🔀 位置打亂了！");
+  }
+}
+
+/* ================= 按鈕接線 ================= */
+function stopGame(){ if(rafId) cancelAnimationFrame(rafId); rafId = null; G = null; }
+$("btn-continue").addEventListener("click", ()=>startLevel(Math.min(save.unlocked,18)));
+$("btn-help").addEventListener("click", ()=>$("help-overlay").classList.add("show"));
+$("btn-help-close").addEventListener("click", ()=>$("help-overlay").classList.remove("show"));
+$("btn-home").addEventListener("click", ()=>{ stopGame(); renderHome(); });
+$("btn-sound").addEventListener("click", ()=>{
+  save.sound = !save.sound; persist();
+  $("btn-sound").textContent = save.sound ? "🔊" : "🔇";
+  if(save.sound) sfx.step();
+});
+$("btn-pause").addEventListener("click", ()=>{
+  if(!G || G.over) return;
+  G.paused = true; $("pause-overlay").classList.add("show");
+});
+$("btn-resume").addEventListener("click", ()=>{
+  $("pause-overlay").classList.remove("show");
+  if(G){ G.paused = false; lastTs = performance.now(); }
+});
+$("btn-restart").addEventListener("click", ()=>{
+  $("pause-overlay").classList.remove("show");
+  if(G) startLevel(G.lv);
+});
+$("btn-quit").addEventListener("click", ()=>{
+  $("pause-overlay").classList.remove("show"); stopGame(); renderHome();
+});
+$("rescue").addEventListener("click", tapRescue);
+$("btn-next").addEventListener("click", ()=>{
+  $("result-overlay").classList.remove("show");
+  if(G && G.lv<18) startLevel(G.lv+1);
+});
+$("btn-replay").addEventListener("click", ()=>{
+  $("result-overlay").classList.remove("show");
+  if(G) startLevel(G.lv);
+});
+$("btn-result-map").addEventListener("click", ()=>{
+  $("result-overlay").classList.remove("show"); stopGame(); renderHome();
+});
+document.addEventListener("contextmenu", e=>e.preventDefault());
+document.addEventListener("visibilitychange", ()=>{
+  if(document.hidden && G && !G.over && !G.paused){
+    G.paused = true; $("pause-overlay").classList.add("show");
+  }
+});
+
+/* ================= 測試掛鉤（截圖/自動驗證用，正常遊玩不會觸發） ================= */
+window.__game = {
+  startLevel, tapStep, tapEvent, tapRescue,
+  state: ()=> G ? {lv:G.lv, needs:G.needs.length, completed:G.completed, hearts:G.hearts,
+                   score:G.score, combo:G.combo, event:!!G.event, over:G.over,
+                   buttonOrder:G.buttonOrder.slice(),
+                   needSteps:G.needs.map(n=>({name:n.name,golden:n.golden,progress:n.progress,next:n.steps[n.progress]}))} : null,
+  save: ()=> JSON.parse(JSON.stringify(save)),
+  /* 強制最擠狀態：金色卡 + 3 張普通卡 + 突發事件 */
+  forceCrowded: (lv)=>{
+    save.unlocked = 18; startLevel(lv);
+    G.needs = [];
+    if(LEVELS[lv-1].golden) spawnNeed(true);
+    while(G.needs.length < 4) spawnNeed(false);
+    /* 確保只有一張金色、其餘普通 */
+    let goldSeen = false;
+    G.needs.forEach(n=>{ if(n.golden && goldSeen){ n.golden=false; n.steps=n.steps.slice(0,2); } if(n.golden) goldSeen=true; });
+    if(lv>=13) startEvent();
+    G.paused = true; /* 凍結畫面供截圖 */
+    renderAll();
+    return window.__game.state();
+  },
+  /* 自動玩：照配方點完目前所有需求（驗證邏輯） */
+  autoPlaySteps: (maxTaps)=>{
+    let taps = 0;
+    while(G && !G.over && taps < (maxTaps||200)){
+      if(G.event){ tapEvent(); taps++; continue; }
+      if(G.needs.length===0) break;
+      const n = G.needs.slice().sort((a,b)=>a.patience-b.patience)[0];
+      tapStep(n.steps[n.progress], null); taps++;
+    }
+    return {taps, state:window.__game.state()};
+  }
+};
+/* URL 參數測試模式：?test=crowded18 / crowded13 / level1 / autotest */
+(function(){
+  const q = new URLSearchParams(location.search);
+  const t = q.get("test");
+  if(t==="crowded18") window.__game.forceCrowded(18);
+  else if(t==="crowded13") window.__game.forceCrowded(13);
+  else if(t==="crowded12") window.__game.forceCrowded(12);
+  else if(t==="level1"){ save.unlocked=18; startLevel(1); }
+  else if(t==="autotest"){
+    const out = [];
+    save.unlocked = 18;
+    /* 第 1 關：單一需求、兩步驟完成、洗牌 */
+    startLevel(1);
+    out.push("L1 needsAtStart=" + G.needs.length);
+    const orderBefore = G.buttonOrder.join();
+    let guard = 0;
+    while(G.completed < 3 && guard++ < 60){
+      if(G.needs.length===0){ spawnNeed(false); }
+      if(G.needs.length>1) out.push("L1 FAIL concurrent=" + G.needs.length);
+      const n = G.needs[0];
+      tapStep(n.steps[n.progress], null);
+    }
+    out.push("L1 completed=" + G.completed + " shuffled=" + (G.buttonOrder.join()!==orderBefore));
+    /* 點錯順序不扣紅包 */
+    const heartsBefore = G.hearts;
+    if(G.needs.length===0) spawnNeed(false);
+    const wrong = G.buttonOrder.find(s=>s!==G.needs[0].steps[G.needs[0].progress]);
+    tapStep(wrong, null);
+    out.push("wrongTap heartsKept=" + (G.hearts===heartsBefore));
+    /* 第 13 關：金色三步驟 + 突發事件 + 救援 */
+    startLevel(13);
+    out.push("L13 firstGolden=" + (G.needs[0] && G.needs[0].golden) + " steps=" + (G.needs[0] && G.needs[0].steps.length));
+    startEvent();
+    const scoreBefore = G.score; tapEvent();
+    out.push("event +80=" + (G.score===scoreBefore+80));
+    tapRescue();
+    out.push("rescue freeze=" + G.freezeLeft + " cd=" + G.rescueCd);
+    const golden = G.needs.find(n=>n.golden);
+    if(golden){ while(golden.progress<3 && G.needs.includes(golden)) tapStep(golden.steps[golden.progress], null); }
+    out.push("goldenDone completed=" + G.completed);
+    /* 過關與存檔 */
+    startLevel(1);
+    guard = 0;
+    while(!G.over && guard++ < 300){
+      if(G.needs.length===0) spawnNeed(false);
+      const n = G.needs[0];
+      tapStep(n.steps[n.progress], null);
+    }
+    out.push("L1 won over=" + G.over + " unlocked=" + save.unlocked +
+             " bestTime=" + fmtTime(save.results[1] && save.results[1].bestTimeMs));
+    const pre = document.createElement("pre");
+    pre.id = "autotest-result"; pre.textContent = out.join("\n");
+    document.body.appendChild(pre);
+  }
+  else renderHome();
+})();
+</script>
+</body>
+</html>
